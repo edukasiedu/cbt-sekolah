@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CBT Sekolah Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- VIEW 1: LOGIN SPLIT-SCREEN -->
+  <div id="view-login" class="login-shell">
+    <div class="login-brand">
+      <div class="brand-badge">
+        <i data-lucide="shield-check" class="icon-sm"></i>
+        <span>Computer Based Test</span>
+      </div>
+      <h1 id="app-title">CBT Sekolah Digital</h1>
+      <p class="brand-desc">Platform evaluasi akademik terintegrasi dengan pengacakan soal adaptif, penyimpanan otomatis, dan pengawasan aktivitas secara langsung.</p>
+      <div class="brand-features">
+        <div class="bf-item"><i data-lucide="save" class="icon-sm"></i><span>Auto-save jawaban berkala &amp; cadangan lokal</span></div>
+        <div class="bf-item"><i data-lucide="eye" class="icon-sm"></i><span>Deteksi perpindahan tab otomatis</span></div>
+        <div class="bf-item"><i data-lucide="file-check-2" class="icon-sm"></i><span>Koreksi nilai &amp; laporan PDF instan</span></div>
+      </div>
+    </div>
+
+    <div class="login-panel">
+      <div class="login-card">
+        <div class="login-card-head">
+          <h2>Masuk ke Sistem</h2>
+          <p>Pilih peran Anda untuk melanjutkan.</p>
+        </div>
+
+        <div class="segmented-tabs">
+          <button class="seg-btn active" onclick="switchLoginTab('peserta', this)">
+            <i data-lucide="graduation-cap" class="icon-sm"></i> Peserta Ujian
+          </button>
+          <button class="seg-btn" onclick="switchLoginTab('admin', this)">
+            <i data-lucide="user-cog" class="icon-sm"></i> Admin / Pengawas
+          </button>
+        </div>
+
+        <div id="form-peserta">
+          <div class="field-group">
+            <label for="p-user">Username</label>
+            <div class="input-icon-wrap">
+              <i data-lucide="user" class="input-icon"></i>
+              <input type="text" id="p-user" placeholder="Masukkan username peserta">
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="p-pass">Password</label>
+            <div class="input-icon-wrap">
+              <i data-lucide="lock" class="input-icon"></i>
+              <input type="password" id="p-pass" placeholder="Masukkan password">
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="p-token">Token Ujian</label>
+            <div class="input-icon-wrap">
+              <i data-lucide="key-round" class="input-icon"></i>
+              <input type="text" id="p-token" class="token-input" placeholder="6 KARAKTER" maxlength="8">
+            </div>
+          </div>
+          <button id="btn-login-peserta" class="btn btn-primary btn-lg full-btn" onclick="handleLoginPeserta()">
+            <span>Masuk &amp; Mulai Ujian</span>
+            <i data-lucide="arrow-right" class="icon-sm"></i>
+          </button>
+        </div>
+
+        <div id="form-admin" class="hidden">
+          <div class="field-group">
+            <label for="a-pass">Password Administrator</label>
+            <div class="input-icon-wrap">
+              <i data-lucide="shield" class="input-icon"></i>
+              <input type="password" id="a-pass" placeholder="Masukkan password admin">
+            </div>
+          </div>
+          <button id="btn-login-admin" class="btn btn-primary btn-lg full-btn" onclick="handleLoginAdmin()">
+            <span>Buka Dashboard Admin</span>
+            <i data-lucide="arrow-right" class="icon-sm"></i>
+          </button>
+        </div>
+
+        <div id="login-msg" class="alert alert-err hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: HALAMAN UJIAN PESERTA -->
+  <div id="view-ujian" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div class="avatar-circle" id="u-avatar">P</div>
+          <div>
+            <div class="topbar-title" id="u-mapel">Mata Pelajaran</div>
+            <div class="topbar-sub" id="u-peserta-info">Nama Peserta</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="status-pill" id="u-save-pill">
+            <span class="pulse-dot"></span>
+            <span id="u-save-status">Siap</span>
+          </div>
+          <div class="violation-pill" title="Pelanggaran pindah tab">
+            <i data-lucide="alert-triangle" class="icon-xs"></i>
+            <span>Tab: <b id="u-tab-count">0</b>/<span id="u-tab-max">3</span></span>
+          </div>
+          <div id="u-timer" class="timer-pill">00:00</div>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="u-progress-fill" class="progress-fill" style="width:0%"></div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="ujian-workspace" class="ujian-grid">
+        <!-- Kartu Soal -->
+        <section class="card soal-card">
+          <div class="soal-header">
+            <div class="soal-meta">
+              <span id="u-no-label" class="soal-number">Soal No. 1</span>
+              <span id="u-tipe-badge" class="badge-tipe">PG</span>
+            </div>
+            <button id="btn-ragu" class="btn btn-ragu-outline" onclick="toggleRagu()">
+              <i data-lucide="flag" class="icon-xs"></i>
+              <span>Ragu-ragu</span>
+            </button>
+          </div>
+
+          <div id="u-gambar-box" class="hidden soal-img-wrap">
+            <img id="u-gambar-img" src="" alt="Gambar Soal" class="soal-img" onclick="zoomImage(this.src)" title="Klik untuk memperbesar">
+            <span class="img-hint">Klik gambar untuk memperbesar</span>
+          </div>
+
+          <div id="u-pertanyaan" class="soal-text"></div>
+          <div id="u-opsi-container" class="opsi-list"></div>
+
+          <div class="nav-footer">
+            <button class="btn btn-outline" id="btn-prev-soal" onclick="navSoal(-1)">
+              <i data-lucide="chevron-left" class="icon-sm"></i> Sebelumnya
+            </button>
+            <button class="btn btn-primary" id="btn-next-soal" onclick="navSoal(1)">
+              Berikutnya <i data-lucide="chevron-right" class="icon-sm"></i>
+            </button>
+          </div>
+        </section>
+
+        <!-- Sidebar Navigasi Soal -->
+        <aside class="card nav-sidebar">
+          <div class="sidebar-title">
+            <span>Navigasi Soal</span>
+            <span id="u-answered-count" class="muted-text">0/0</span>
+          </div>
+          <div id="u-nav-grid" class="nav-grid"></div>
+          <div class="nav-legend">
+            <span><i class="dot dot-done"></i> Terjawab</span>
+            <span><i class="dot dot-ragu"></i> Ragu</span>
+            <span><i class="dot dot-empty"></i> Kosong</span>
+          </div>
+          <button class="btn btn-success btn-lg full-btn" onclick="confirmSubmitUjian()">
+            <i data-lucide="check-circle-2" class="icon-sm"></i> Selesai &amp; Kumpulkan
+          </button>
+        </aside>
+      </div>
+
+      <!-- Layar Selesai Ujian -->
+      <div id="ujian-selesai" class="card selesai-card hidden">
+        <div class="selesai-icon"><i data-lucide="award" style="width:40px;height:40px;"></i></div>
+        <h2>Ujian Telah Diselesaikan</h2>
+        <p id="selesai-info" class="muted-text"></p>
+        <div class="skor-ring">
+          <span class="skor-caption">NILAI AKHIR</span>
+          <div class="skor-final" id="selesai-skor">0</div>
+        </div>
+        <div class="selesai-actions">
+          <button class="btn btn-primary btn-lg" onclick="downloadHasilPDF()">
+            <i data-lucide="file-down" class="icon-sm"></i> Cetak Hasil ke PDF
+          </button>
+          <button class="btn btn-outline btn-lg" onclick="location.reload()">
+            <i data-lucide="log-out" class="icon-sm"></i> Keluar
+          </button>
+        </div>
+        <div id="pdf-link-box" style="margin-top:16px;"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL ZOOM GAMBAR -->
+  <div id="modal-zoom" class="modal-backdrop hidden" onclick="this.classList.add('hidden')">
+    <img id="modal-zoom-img" src="" alt="Preview" style="max-width:92vw; max-height:90vh; border-radius:12px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+  </div>
+
+  <!-- MODAL PERINGATAN TAB -->
+  <div id="modal-tab-warn" class="modal-backdrop hidden">
+    <div class="card modal-warn-card">
+      <div class="warn-icon"><i data-lucide="alert-octagon" style="width:36px;height:36px;"></i></div>
+      <h3>Peringatan Pelanggaran!</h3>
+      <p id="warn-text"></p>
+      <button class="btn btn-danger btn-lg full-btn" onclick="document.getElementById('modal-tab-warn').classList.add('hidden')">Saya Mengerti &amp; Kembali</button>
+    </div>
+  </div>
+
+  <!-- VIEW 3: DASHBOARD ADMIN -->
+  <div id="view-admin" class="admin-shell hidden">
+    <aside class="admin-sidebar">
+      <div class="admin-logo">
+        <i data-lucide="shield-check" class="icon-md"></i>
+        <div>
+          <div class="logo-title">CBT Admin</div>
+          <div class="logo-sub">Control Panel</div>
+        </div>
+      </div>
+      <nav class="admin-nav">
+        <button class="adm-nav-btn active" onclick="switchAdminTab('overview', this)">
+          <i data-lucide="layout-dashboard" class="icon-sm"></i> Overview &amp; Token
+        </button>
+        <button class="adm-nav-btn" onclick="switchAdminTab('soal', this)">
+          <i data-lucide="file-spreadsheet" class="icon-sm"></i> Bank Soal &amp; Media
+        </button>
+        <button class="adm-nav-btn" onclick="switchAdminTab('kartu', this)">
+          <i data-lucide="id-card" class="icon-sm"></i> Kartu Ujian PDF
+        </button>
+        <button class="adm-nav-btn" onclick="switchAdminTab('laporan', this)">
+          <i data-lucide="bar-chart-3" class="icon-sm"></i> Rekap Nilai &amp; Log
+        </button>
+      </nav>
+      <div class="admin-sidebar-foot">
+        <button class="btn btn-outline full-btn" onclick="location.reload()">
+          <i data-lucide="log-out" class="icon-sm"></i> Keluar
+        </button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <!-- TAB 1: OVERVIEW & TOKEN -->
+      <section id="adm-tab-overview" class="adm-tab">
+        <div class="page-head">
+          <h2>Overview &amp; Kontrol Ujian</h2>
+          <p>Kelola token aktivasi ujian dan pantau ringkasan pelaksanaan.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span class="kpi-label">Total Peserta Mengerjakan</span>
+            <div class="kpi-val" id="kpi-total">0</div>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Rata-rata Nilai</span>
+            <div class="kpi-val" id="kpi-avg">0</div>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Total Pelanggaran Tab</span>
+            <div class="kpi-val text-danger" id="kpi-tab">0</div>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-title-row">
+              <h3>Token Ujian Aktif</h3>
+              <button class="btn btn-outline btn-sm" onclick="copyToken()">
+                <i data-lucide="copy" class="icon-xs"></i> Salin
+              </button>
+            </div>
+            <div class="token-display-wrap">
+              <div id="adm-token-box" class="token-box">-</div>
+              <button class="btn btn-primary" onclick="admGenerateToken()">
+                <i data-lucide="refresh-cw" class="icon-sm"></i> Acak Token Baru
+              </button>
+            </div>
+            <p class="muted-text" style="margin-top:10px;">Bagikan token ini kepada peserta sesaat sebelum ujian dimulai.</p>
+          </div>
+
+          <div class="card">
+            <h3>Status Akses Ujian</h3>
+            <p class="muted-text">Tentukan apakah peserta dapat login dan mengakses soal.</p>
+            <select id="adm-status" onchange="admToggleStatus()" style="margin-top:12px;">
+              <option value="TRUE">AKTIF — Peserta Dapat Masuk</option>
+              <option value="FALSE">NONAKTIF — Akses Ditutup</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BANK SOAL & MEDIA -->
+      <section id="adm-tab-soal" class="adm-tab hidden">
+        <div class="page-head">
+          <h2>Bank Soal &amp; Gambar</h2>
+          <p>Impor soal massal dari Excel dan unggah gambar soal ke Google Drive.</p>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <h3>1. Import Soal dari Excel (.xlsx)</h3>
+            <p class="muted-text">Unduh template resmi agar format 5 tipe soal (`PG`, `PGK`, `BS`, `JODOH`, `ISIAN`) sesuai.</p>
+            <button class="btn btn-outline full-btn" style="margin-bottom:14px;" onclick="admDownloadTemplateExcel()">
+              <i data-lucide="download" class="icon-sm"></i> Download Template Excel (.xlsx)
+            </button>
+            <label>Pilih File Excel Soal</label>
+            <input type="file" id="adm-excel-file" accept=".xlsx, .xls">
+            <button class="btn btn-success full-btn" onclick="admImportExcel()">
+              <i data-lucide="upload" class="icon-sm"></i> Upload &amp; Import Soal
+            </button>
+            <div id="adm-excel-status" class="status-note"></div>
+          </div>
+
+          <div class="card">
+            <h3>2. Upload Gambar Soal ke Drive</h3>
+            <p class="muted-text">Unggah gambar untuk mendapatkan `Gambar_ID` yang ditempel ke kolom Excel.</p>
+            <label>Pilih File Gambar (PNG / JPG)</label>
+            <input type="file" id="adm-img-file" accept="image/*" onchange="admUploadGambar()">
+            <div id="adm-img-result" class="status-note"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: KARTU UJIAN -->
+      <section id="adm-tab-kartu" class="adm-tab hidden">
+        <div class="page-head">
+          <h2>Pembuat Kartu Ujian Otomatis</h2>
+          <p>Cetak kartu peserta lengkap dengan kredensial login dan QR Code dalam format PDF.</p>
+        </div>
+        <div class="card" style="max-width:520px;">
+          <label>Filter Berdasarkan Kelas</label>
+          <select id="adm-kartu-kelas"></select>
+          <button class="btn btn-primary btn-lg full-btn" onclick="admGenerateKartu()">
+            <i data-lucide="printer" class="icon-sm"></i> Generate Kartu Ujian (PDF)
+          </button>
+          <div id="adm-kartu-result" class="status-note"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: REKAP NILAI & LOG -->
+      <section id="adm-tab-laporan" class="adm-tab hidden">
+        <div class="page-head">
+          <h2>Rekap Nilai &amp; Riwayat Aktivitas</h2>
+          <p>Pantau hasil koreksi otomatis per kelas serta log pelanggaran peserta.</p>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title-row" style="margin-bottom:14px;">
+            <h3>Rekap Nilai Per Kelas</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="adm-rekap-kelas" onchange="admLoadRekap()" style="width:auto; margin:0;"></select>
+              <button class="btn btn-outline btn-sm" onclick="admExportRekapExcel()">
+                <i data-lucide="file-spreadsheet" class="icon-xs"></i> Export Excel
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>ID</th><th>Nama</th><th>Kelas</th><th>Skor</th><th>Tab</th><th>Status</th><th>Ket</th></tr>
+              </thead>
+              <tbody id="adm-rekap-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row" style="margin-bottom:14px;">
+            <h3>Riwayat Aktivitas Peserta</h3>
+            <button class="btn btn-outline btn-sm" onclick="admLoadLog()">
+              <i data-lucide="refresh-cw" class="icon-xs"></i> Refresh Log
+            </button>
+          </div>
+          <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
+            <table class="data-table">
+              <thead>
+                <tr><th>Waktu</th><th>Peserta</th><th>Kelas</th><th>Aksi</th><th>Keterangan</th></tr>
+              </thead>
+              <tbody id="adm-log-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ujian.js"></script>
+  <script src="js/admin.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
