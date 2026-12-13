@@ -247,7 +247,7 @@ let lastWarnTime = 0;
 function triggerPelanggaran(reason) {
   if (CBT.isFinished) return;
   const now = Date.now();
-  if (now - lastWarnTime < 1500) return; // cegah hitungan ganda sekaligus
+  if (now - lastWarnTime < 1500) return;
   lastWarnTime = now;
 
   CBT.pelanggaran++;
@@ -293,7 +293,6 @@ function initAntiCheatTab() {
     }
   });
 
-  // Blokir klik kanan, copy/paste, dan shortcut tab/devtools
   document.addEventListener('contextmenu', e => { if (!CBT.isFinished) e.preventDefault(); });
   document.addEventListener('copy', e => { if (!CBT.isFinished) e.preventDefault(); });
   document.addEventListener('cut', e => { if (!CBT.isFinished) e.preventDefault(); });
@@ -307,10 +306,23 @@ function initAntiCheatTab() {
   });
 }
 
-function confirmSubmitUjian() {
-  if (confirm('Yakin ingin mengirim seluruh jawaban dan mengakhiri ujian sekarang?')) {
-    submitFinal('Submit Manual');
-  }
+function openConfirmSubmitModal() {
+  let dijawab = 0, kosong = 0, ragu = 0;
+  CBT.soal.forEach(s => {
+    if (isSoalAnswered(s.id)) dijawab++;
+    else kosong++;
+    if (CBT.ragu[s.id]) ragu++;
+  });
+  document.getElementById('cs-dijawab').textContent = dijawab;
+  document.getElementById('cs-kosong').textContent = kosong;
+  document.getElementById('cs-ragu').textContent = ragu;
+  document.getElementById('modal-confirm-submit').classList.remove('hidden');
+  lucide.createIcons();
+}
+
+function proceedSubmitUjian() {
+  document.getElementById('modal-confirm-submit').classList.add('hidden');
+  submitFinal('Submit Manual');
 }
 
 async function submitFinal(alasan) {
@@ -338,15 +350,4 @@ function showSelesaiScreen(skor, mapel) {
   document.getElementById('selesai-kelas').textContent = CBT.peserta ? CBT.peserta.kelas : '-';
   document.getElementById('selesai-mapel').textContent = mapel || '-';
   lucide.createIcons();
-}
-
-async function downloadHasilPDF() {
-  const box = document.getElementById('pdf-link-box');
-  box.innerHTML = '<span class="muted-text">Sedang membuat PDF di Google Drive...</span>';
-  try {
-    const res = await callApi('generateHasilUjianPDF', { idSesi: CBT.idSesi });
-    box.innerHTML = `<a href="${res.url}" target="_blank" class="btn btn-success">Unduh File PDF Hasil Ujian</a>`;
-  } catch (err) {
-    box.innerHTML = `<span class="text-danger">Gagal membuat PDF: ${err.message}</span>`;
-  }
 }

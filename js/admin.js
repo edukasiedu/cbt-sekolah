@@ -1,6 +1,28 @@
 let ADMIN_PASS = '';
 let LAST_REKAP = [];
 
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+  lucide.createIcons();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+function showAdminConfirm({ title, message, btnText = 'Ya, Lanjutkan', btnClass = 'btn-danger', onConfirm }) {
+  document.getElementById('ac-title').textContent = title;
+  document.getElementById('ac-msg').textContent = message;
+  const btn = document.getElementById('ac-confirm-btn');
+  btn.textContent = btnText;
+  btn.className = 'btn ' + btnClass;
+  btn.onclick = () => {
+    closeModal('modal-admin-confirm');
+    onConfirm();
+  };
+  openModal('modal-admin-confirm');
+}
+
 function initAdminView(pass, res) {
   ADMIN_PASS = pass;
   document.getElementById('view-admin').classList.remove('hidden');
@@ -17,7 +39,6 @@ function initAdminView(pass, res) {
   renderSiswaList(res.siswaList || []);
   renderJadwalList(res.jadwalList || []);
 
-  // Set default tanggal hari ini di form jadwal & berita acara
   const todayStr = new Date().toISOString().split('T')[0];
   document.getElementById('j-tanggal').value = todayStr;
   document.getElementById('ba-tanggal').value = todayStr;
@@ -55,6 +76,16 @@ function copyToken() {
   showToast('Token "' + token + '" disalin ke clipboard');
 }
 
+function confirmGenerateToken() {
+  showAdminConfirm({
+    title: 'Acak Token Ujian Baru?',
+    message: 'Token lama tidak akan berlaku lagi bagi peserta yang belum masuk. Yakin ingin membuat token baru?',
+    btnText: 'Ya, Acak Token',
+    btnClass: 'btn-primary',
+    onConfirm: admGenerateToken
+  });
+}
+
 async function admGenerateToken() {
   const res = await callApi('generateNewToken', { adminPass: ADMIN_PASS });
   if (res.ok) {
@@ -80,7 +111,7 @@ function renderMapelList(rows) {
     <td><b>${m.nama}</b></td>
     <td>${m.kkm}</td>
     <td><span class="pill pill-ok">${m.status}</span></td>
-    <td><button class="btn btn-outline btn-sm" onclick="admDeleteMapel('${m.id}')">Hapus</button></td>
+    <td><button class="btn btn-outline btn-sm" onclick="confirmDeleteMapel('${m.id}', '${m.nama.replace(/'/g, '')}')">Hapus</button></td>
   </tr>`).join('') || '<tr><td colspan="4" class="muted-text">Belum ada mata pelajaran.</td></tr>';
 }
 
@@ -92,18 +123,25 @@ async function admSaveMapel() {
   if (res.ok) {
     document.getElementById('m-nama').value = '';
     renderMapelList(res.rows);
+    closeModal('modal-form-mapel');
     showToast('Mata pelajaran ditambahkan.');
   }
 }
 
-async function admDeleteMapel(id) {
-  if (!confirm('Hapus mata pelajaran ini?')) return;
-  const res = await callApi('deleteMapel', { adminPass: ADMIN_PASS, id });
-  if (res.ok) {
-    const listRes = await callApi('getMapelList', { adminPass: ADMIN_PASS });
-    if (listRes.ok) renderMapelList(listRes.rows);
-    showToast('Mata pelajaran dihapus.');
-  }
+function confirmDeleteMapel(id, nama) {
+  showAdminConfirm({
+    title: 'Hapus Mata Pelajaran?',
+    message: `Apakah Anda yakin ingin menghapus mata pelajaran "${nama}"? Data yang dihapus tidak dapat dikembalikan.`,
+    btnText: 'Ya, Hapus',
+    onConfirm: async () => {
+      const res = await callApi('deleteMapel', { adminPass: ADMIN_PASS, id });
+      if (res.ok) {
+        const listRes = await callApi('getMapelList', { adminPass: ADMIN_PASS });
+        if (listRes.ok) renderMapelList(listRes.rows);
+        showToast('Mata pelajaran dihapus.');
+      }
+    }
+  });
 }
 
 /* ==================== JADWAL & SESI ==================== */
@@ -111,18 +149,20 @@ function renderJadwalList(rows) {
   document.getElementById('adm-jadwal-body').innerHTML = rows.map(j => `<tr>
     <td><b>${j.idUjian}</b></td>
     <td>${j.mapel}</td>
+    <td><span class="pill pill-ok">${j.kelas || 'SEMUA'}</span></td>
     <td><span class="pill pill-info">${j.sesi}</span></td>
     <td>${j.tanggal}</td>
     <td>${j.jamMulai} - ${j.jamSelesai}</td>
     <td>${j.durasi} mnt</td>
-    <td><button class="btn btn-outline btn-sm" onclick="admDeleteJadwal('${j.id}')">Hapus</button></td>
-  </tr>`).join('') || '<tr><td colspan="7" class="muted-text">Belum ada jadwal ujian.</td></tr>';
+    <td><button class="btn btn-outline btn-sm" onclick="confirmDeleteJadwal('${j.id}', '${j.mapel.replace(/'/g, '')}')">Hapus</button></td>
+  </tr>`).join('') || '<tr><td colspan="8" class="muted-text">Belum ada jadwal ujian.</td></tr>';
 }
 
 async function admSaveJadwal() {
   const data = {
     idUjian: document.getElementById('j-id-ujian').value.trim(),
     mapel: document.getElementById('j-mapel').value,
+    kelas: document.getElementById('j-kelas').value.trim() || 'SEMUA',
     sesi: document.getElementById('j-sesi').value,
     tanggal: document.getElementById('j-tanggal').value,
     jamMulai: document.getElementById('j-mulai').value,
@@ -133,18 +173,25 @@ async function admSaveJadwal() {
   const res = await callApi('saveJadwal', { adminPass: ADMIN_PASS, data });
   if (res.ok) {
     renderJadwalList(res.rows);
+    closeModal('modal-form-jadwal');
     showToast('Jadwal ujian berhasil disimpan.');
   }
 }
 
-async function admDeleteJadwal(id) {
-  if (!confirm('Hapus jadwal ini?')) return;
-  const res = await callApi('deleteJadwal', { adminPass: ADMIN_PASS, id });
-  if (res.ok) {
-    const listRes = await callApi('getJadwalList', { adminPass: ADMIN_PASS });
-    if (listRes.ok) renderJadwalList(listRes.rows);
-    showToast('Jadwal dihapus.');
-  }
+function confirmDeleteJadwal(id, mapel) {
+  showAdminConfirm({
+    title: 'Hapus Jadwal Ujian?',
+    message: `Apakah Anda yakin ingin menghapus jadwal ujian "${mapel}"?`,
+    btnText: 'Ya, Hapus',
+    onConfirm: async () => {
+      const res = await callApi('deleteJadwal', { adminPass: ADMIN_PASS, id });
+      if (res.ok) {
+        const listRes = await callApi('getJadwalList', { adminPass: ADMIN_PASS });
+        if (listRes.ok) renderJadwalList(listRes.rows);
+        showToast('Jadwal dihapus.');
+      }
+    }
+  });
 }
 
 /* ==================== DATA SISWA ==================== */
@@ -156,7 +203,7 @@ function renderSiswaList(rows) {
     <td>${s.kelas}</td>
     <td>${s.ruang}</td>
     <td><span class="pill pill-info">${s.sesi}</span></td>
-    <td><button class="btn btn-outline btn-sm" onclick="admDeleteSiswa('${s.id}')">Hapus</button></td>
+    <td><button class="btn btn-outline btn-sm" onclick="confirmDeleteSiswa('${s.id}', '${s.nama.replace(/'/g, '')}')">Hapus</button></td>
   </tr>`).join('') || '<tr><td colspan="7" class="muted-text">Belum ada data siswa.</td></tr>';
 }
 
@@ -175,18 +222,25 @@ async function admSaveSiswa() {
     ['s-id', 's-nisn', 's-nama', 's-kelas'].forEach(i => document.getElementById(i).value = '');
     renderSiswaList(res.rows);
     updateKelasDropdowns(res.kelasList || []);
+    closeModal('modal-form-siswa');
     showToast('Data siswa berhasil ditambahkan.');
   }
 }
 
-async function admDeleteSiswa(id) {
-  if (!confirm('Hapus peserta ' + id + '?')) return;
-  const res = await callApi('deleteSiswa', { adminPass: ADMIN_PASS, id });
-  if (res.ok) {
-    const listRes = await callApi('getSiswaList', { adminPass: ADMIN_PASS });
-    if (listRes.ok) renderSiswaList(listRes.rows);
-    showToast('Data siswa dihapus.');
-  }
+function confirmDeleteSiswa(id, nama) {
+  showAdminConfirm({
+    title: 'Hapus Data Siswa?',
+    message: `Apakah Anda yakin ingin menghapus peserta "${nama}" (${id}) dari daftar?`,
+    btnText: 'Ya, Hapus',
+    onConfirm: async () => {
+      const res = await callApi('deleteSiswa', { adminPass: ADMIN_PASS, id });
+      if (res.ok) {
+        const listRes = await callApi('getSiswaList', { adminPass: ADMIN_PASS });
+        if (listRes.ok) renderSiswaList(listRes.rows);
+        showToast('Data siswa dihapus.');
+      }
+    }
+  });
 }
 
 /* ==================== BANK SOAL & MEDIA ==================== */

@@ -224,7 +224,7 @@
               <i data-lucide="check-circle" class="icon-sm" style="color:var(--success);"></i>
               <span>Semua soal telah Anda jawab. Silakan periksa kembali atau kirim jawaban sekarang.</span>
             </div>
-            <button id="btn-kirim-ujian" class="btn btn-success btn-lg full-btn" onclick="confirmSubmitUjian()">
+            <button id="btn-kirim-ujian" class="btn btn-success btn-lg full-btn" onclick="openConfirmSubmitModal()">
               <i data-lucide="send" class="icon-sm"></i> Kirim Jawaban
             </button>
           </div>
@@ -276,6 +276,40 @@
     </div>
   </div>
 
+  <!-- MODAL KONFIRMASI KIRIM JAWABAN PESERTA -->
+  <div id="modal-confirm-submit" class="modal-backdrop hidden">
+    <div class="card modal-dialog-sm">
+      <div class="dialog-icon bg-blue-soft" style="color:var(--gov-blue);">
+        <i data-lucide="send" style="width:28px;height:28px;"></i>
+      </div>
+      <h3 style="text-align:center; margin-bottom:14px;">Konfirmasi Pengiriman Jawaban</h3>
+      <div class="submit-stats-grid">
+        <div class="stat-box stat-done">
+          <span class="stat-lbl">Soal Dijawab</span>
+          <b id="cs-dijawab">0</b>
+        </div>
+        <div class="stat-box stat-empty">
+          <span class="stat-lbl">Tidak Dijawab</span>
+          <b id="cs-kosong">0</b>
+        </div>
+        <div class="stat-box stat-ragu">
+          <span class="stat-lbl">Ragu-ragu</span>
+          <b id="cs-ragu">0</b>
+        </div>
+      </div>
+      <p style="text-align:center; font-weight:600; color:var(--text); margin:16px 0 6px;">
+        Apakah Anda yakin mengirim jawaban Anda?
+      </p>
+      <p class="muted-text" style="text-align:center; margin:0 0 18px;">
+        Setelah dikirim, jawaban tidak dapat diubah kembali.
+      </p>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-confirm-submit')">Periksa Lagi</button>
+        <button class="btn btn-success" style="flex:1;" onclick="proceedSubmitUjian()">Ya, Kirim</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL ZOOM GAMBAR -->
   <div id="modal-zoom" class="modal-backdrop hidden" onclick="this.classList.add('hidden')">
     <img id="modal-zoom-img" src="" alt="Preview" style="max-width:92vw; max-height:90vh; border-radius:12px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
@@ -293,7 +327,7 @@
 
   <!-- VIEW 3: DASHBOARD PROKTOR / ADMIN -->
   <div id="view-admin" class="admin-shell hidden">
-    <!-- Mobile Topbar (Hanya tampil di layar <= 900px; menu ada di drawer kiri) -->
+    <!-- Mobile Topbar (Fixed di atas saat smartphone <= 900px) -->
     <header class="admin-mobile-bar">
       <div class="admin-mobile-left">
         <button id="btn-adm-menu" class="adm-burger-btn" onclick="toggleAdminDrawer(true)" aria-label="Buka Menu">
@@ -312,6 +346,7 @@
     <!-- Backdrop Drawer Mobile -->
     <div id="admin-drawer-backdrop" class="admin-drawer-backdrop hidden" onclick="toggleAdminDrawer(false)"></div>
 
+    <!-- Sidebar Fixed Desktop & Slide-over Drawer Mobile -->
     <aside id="admin-sidebar" class="admin-sidebar">
       <div class="admin-logo">
         <i data-lucide="landmark" class="icon-md"></i>
@@ -397,7 +432,7 @@
             </div>
             <div class="token-display-wrap">
               <div id="adm-token-box" class="token-box">-</div>
-              <button class="btn btn-primary" onclick="admGenerateToken()">
+              <button class="btn btn-primary" onclick="confirmGenerateToken()">
                 <i data-lucide="refresh-cw" class="icon-sm"></i> Acak Token Baru
               </button>
             </div>
@@ -415,136 +450,69 @@
         </div>
       </section>
 
-      <!-- TAB 2: MATA PELAJARAN, SESI & JADWAL UJIAN -->
+      <!-- TAB 2: MATA PELAJARAN, SESI & JADWAL UJIAN (FORM VIA POPUP) -->
       <section id="adm-tab-jadwal" class="adm-tab hidden">
         <div class="page-head">
-          <h2>Mata Pelajaran, Sesi &amp; Jadwal Ujian</h2>
-          <p>Atur daftar mata pelajaran serta jadwal dan sesi pelaksanaan ujian.</p>
-        </div>
-
-        <div class="two-col-grid" style="margin-bottom:20px;">
-          <div class="card">
-            <h3>Tambah Mata Pelajaran</h3>
-            <label for="m-nama">Nama Mata Pelajaran</label>
-            <input type="text" id="m-nama" placeholder="Contoh: Matematika Wajib">
-            <label for="m-kkm">KKM (Nilai Ketuntasan)</label>
-            <input type="number" id="m-kkm" value="75" min="0" max="100">
-            <button class="btn btn-primary full-btn" onclick="admSaveMapel()">
-              <i data-lucide="plus-circle" class="icon-sm"></i> Simpan Mata Pelajaran
-            </button>
-          </div>
-
-          <div class="card">
-            <h3>Daftar Mata Pelajaran</h3>
-            <div class="table-wrap" style="margin-top:10px;">
-              <table class="data-table">
-                <thead><tr><th>Mata Pelajaran</th><th>KKM</th><th>Status</th><th>Aksi</th></tr></thead>
-                <tbody id="adm-mapel-body"></tbody>
-              </table>
+          <div class="page-head-row">
+            <div>
+              <h2>Mata Pelajaran, Sesi &amp; Jadwal Ujian</h2>
+              <p>Kelola daftar mata pelajaran serta jadwal dan sesi pelaksanaan ujian.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="openModal('modal-form-mapel')">
+                <i data-lucide="plus" class="icon-xs"></i> Tambah Mapel
+              </button>
+              <button class="btn btn-success btn-sm" onclick="openModal('modal-form-jadwal')">
+                <i data-lucide="calendar-plus" class="icon-xs"></i> Buat Jadwal &amp; Sesi
+              </button>
             </div>
           </div>
         </div>
 
         <div class="card" style="margin-bottom:20px;">
-          <h3>Buat Jadwal &amp; Sesi Ujian</h3>
-          <div class="form-grid-3">
-            <div>
-              <label for="j-id-ujian">Kode / ID Ujian</label>
-              <input type="text" id="j-id-ujian" value="UAS-2026" placeholder="UAS-2026">
-            </div>
-            <div>
-              <label for="j-mapel">Mata Pelajaran</label>
-              <select id="j-mapel"></select>
-            </div>
-            <div>
-              <label for="j-sesi">Sesi Ujian</label>
-              <select id="j-sesi">
-                <option value="Sesi 1">Sesi 1</option>
-                <option value="Sesi 2">Sesi 2</option>
-                <option value="Sesi 3">Sesi 3</option>
-                <option value="SEMUA">Semua Sesi</option>
-              </select>
-            </div>
-            <div>
-              <label for="j-tanggal">Tanggal Ujian</label>
-              <input type="date" id="j-tanggal">
-            </div>
-            <div>
-              <label for="j-mulai">Jam Mulai</label>
-              <input type="time" id="j-mulai" value="07:30">
-            </div>
-            <div>
-              <label for="j-selesai">Jam Selesai</label>
-              <input type="time" id="j-selesai" value="09:00">
-            </div>
-            <div>
-              <label for="j-durasi">Durasi (Menit)</label>
-              <input type="number" id="j-durasi" value="90" min="5">
-            </div>
+          <div class="card-title-row" style="margin-bottom:10px;">
+            <h3>Daftar Mata Pelajaran</h3>
           </div>
-          <button class="btn btn-success" style="margin-top:14px;" onclick="admSaveJadwal()">
-            <i data-lucide="calendar-plus" class="icon-sm"></i> Tambah Jadwal Ujian
-          </button>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Mata Pelajaran</th><th>KKM</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="adm-mapel-body"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card">
-          <h3>Daftar Jadwal &amp; Sesi Aktif</h3>
-          <div class="table-wrap" style="margin-top:10px;">
+          <div class="card-title-row" style="margin-bottom:10px;">
+            <h3>Daftar Jadwal &amp; Sesi Aktif</h3>
+          </div>
+          <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>ID Ujian</th><th>Mapel</th><th>Sesi</th><th>Tanggal</th><th>Waktu</th><th>Durasi</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>ID Ujian</th><th>Mapel</th><th>Kelas</th><th>Sesi</th><th>Tanggal</th><th>Waktu</th><th>Durasi</th><th>Aksi</th></tr></thead>
               <tbody id="adm-jadwal-body"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 3: DATA SISWA -->
+      <!-- TAB 3: DATA SISWA (FORM VIA POPUP) -->
       <section id="adm-tab-siswa" class="adm-tab hidden">
         <div class="page-head">
-          <h2>Data Siswa / Peserta Ujian</h2>
-          <p>Tambahkan atau kelola nomor peserta, kelas, ruang, dan sesi ujian siswa.</p>
-        </div>
-
-        <div class="card" style="margin-bottom:20px;">
-          <h3>Tambah Peserta Baru</h3>
-          <div class="form-grid-3">
+          <div class="page-head-row">
             <div>
-              <label for="s-id">Nomor Peserta / ID</label>
-              <input type="text" id="s-id" placeholder="Contoh: P004">
+              <h2>Data Siswa / Peserta Ujian</h2>
+              <p>Kelola nomor peserta, kelas, ruang, dan sesi ujian siswa.</p>
             </div>
-            <div>
-              <label for="s-nisn">NISN</label>
-              <input type="text" id="s-nisn" placeholder="10 digit NISN">
-            </div>
-            <div>
-              <label for="s-nama">Nama Lengkap</label>
-              <input type="text" id="s-nama" placeholder="Nama lengkap siswa">
-            </div>
-            <div>
-              <label for="s-kelas">Kelas</label>
-              <input type="text" id="s-kelas" placeholder="Contoh: XII-IPA-1">
-            </div>
-            <div>
-              <label for="s-ruang">Ruang</label>
-              <input type="text" id="s-ruang" value="Ruang 1">
-            </div>
-            <div>
-              <label for="s-sesi">Sesi</label>
-              <select id="s-sesi">
-                <option value="Sesi 1">Sesi 1</option>
-                <option value="Sesi 2">Sesi 2</option>
-                <option value="Sesi 3">Sesi 3</option>
-              </select>
-            </div>
+            <button class="btn btn-primary" onclick="openModal('modal-form-siswa')">
+              <i data-lucide="user-plus" class="icon-sm"></i> Tambah Siswa
+            </button>
           </div>
-          <button class="btn btn-primary" style="margin-top:14px;" onclick="admSaveSiswa()">
-            <i data-lucide="user-plus" class="icon-sm"></i> Simpan Data Siswa
-          </button>
         </div>
 
         <div class="card">
-          <h3>Daftar Peserta Terdaftar</h3>
-          <div class="table-wrap" style="margin-top:10px;">
+          <div class="card-title-row" style="margin-bottom:10px;">
+            <h3>Daftar Peserta Terdaftar</h3>
+          </div>
+          <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>Nomor Peserta</th><th>NISN</th><th>Nama Lengkap</th><th>Kelas</th><th>Ruang</th><th>Sesi</th><th>Aksi</th></tr></thead>
               <tbody id="adm-siswa-body"></tbody>
@@ -553,39 +521,40 @@
         </div>
       </section>
 
-      <!-- TAB 4: BANK SOAL & MEDIA -->
+      <!-- TAB 4: BANK SOAL & MEDIA (FORM VIA POPUP) -->
       <section id="adm-tab-soal" class="adm-tab hidden">
         <div class="page-head">
           <h2>Bank Soal &amp; Gambar</h2>
-          <p>Impor soal massal dari Excel dan unggah gambar soal ke Google Drive.</p>
+          <p>Unduh template Excel, impor soal massal, dan unggah gambar soal ke Google Drive.</p>
         </div>
 
         <div class="two-col-grid">
           <div class="card">
-            <h3>1. Import Soal dari Excel (.xlsx)</h3>
-            <p class="muted-text">Unduh template resmi agar format 5 tipe soal (Pilihan Ganda, Pilihan Ganda Kompleks, Benar-Salah, Menjodohkan, Isian Singkat) sesuai.</p>
-            <button class="btn btn-outline full-btn" style="margin-bottom:14px;" onclick="admDownloadTemplateExcel()">
-              <i data-lucide="download" class="icon-sm"></i> Download Template Excel (.xlsx)
-            </button>
-            <label for="adm-excel-file">Pilih File Excel Soal</label>
-            <input type="file" id="adm-excel-file" accept=".xlsx, .xls">
-            <button class="btn btn-success full-btn" onclick="admImportExcel()">
-              <i data-lucide="upload" class="icon-sm"></i> Upload &amp; Import Soal
-            </button>
-            <div id="adm-excel-status" class="status-note"></div>
+            <h3>1. Bank Soal Excel (.xlsx)</h3>
+            <p class="muted-text">Mendukung 5 tipe soal: Pilihan Ganda, Pilihan Ganda Kompleks, Benar-Salah, Menjodohkan, dan Isian Singkat.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+              <button class="btn btn-outline" onclick="admDownloadTemplateExcel()">
+                <i data-lucide="download" class="icon-sm"></i> Download Template
+              </button>
+              <button class="btn btn-success" onclick="openModal('modal-form-excel')">
+                <i data-lucide="upload" class="icon-sm"></i> Import Soal Excel
+              </button>
+            </div>
           </div>
 
           <div class="card">
-            <h3>2. Upload Gambar Soal ke Drive</h3>
-            <p class="muted-text">Unggah gambar untuk mendapatkan ID gambar yang ditempel ke kolom Gambar_ID pada Excel.</p>
-            <label for="adm-img-file">Pilih File Gambar (PNG / JPG)</label>
-            <input type="file" id="adm-img-file" accept="image/*" onchange="admUploadGambar()">
-            <div id="adm-img-result" class="status-note"></div>
+            <h3>2. Media Gambar Soal</h3>
+            <p class="muted-text">Unggah file gambar (PNG/JPG) ke Google Drive untuk memperoleh Gambar_ID.</p>
+            <div style="margin-top:14px;">
+              <button class="btn btn-primary" onclick="openModal('modal-form-gambar')">
+                <i data-lucide="image-plus" class="icon-sm"></i> Upload Gambar Soal
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- TAB 5: KARTU UJIAN & BERITA ACARA PDF -->
+      <!-- TAB 5: KARTU UJIAN & BERITA ACARA PDF (FORM VIA POPUP) -->
       <section id="adm-tab-dokumen" class="adm-tab hidden">
         <div class="page-head">
           <h2>Kartu Ujian &amp; Berita Acara PDF</h2>
@@ -594,52 +563,19 @@
 
         <div class="two-col-grid">
           <div class="card">
-            <h3>1. Cetak Kartu Ujian Otomatis</h3>
-            <p class="muted-text">Hasilkan kartu login berisi Nomor Peserta dan QR Code per kelas.</p>
-            <label for="adm-kartu-kelas">Filter Berdasarkan Kelas</label>
-            <select id="adm-kartu-kelas"></select>
-            <button class="btn btn-primary btn-lg full-btn" onclick="admGenerateKartu()">
-              <i data-lucide="printer" class="icon-sm"></i> Generate Kartu Ujian (PDF)
+            <h3>1. Kartu Ujian Otomatis</h3>
+            <p class="muted-text">Cetak kartu login peserta lengkap dengan Nomor Peserta dan QR Code per kelas dalam format PDF.</p>
+            <button class="btn btn-primary full-btn" onclick="openModal('modal-form-kartu')">
+              <i data-lucide="printer" class="icon-sm"></i> Cetak Kartu Ujian (PDF)
             </button>
-            <div id="adm-kartu-result" class="status-note"></div>
           </div>
 
           <div class="card">
             <h3>2. Berita Acara Pelaksanaan Ujian</h3>
-            <p class="muted-text">Jumlah peserta terdaftar, hadir, dan tidak hadir dihitung otomatis dari sesi.</p>
-            <label for="ba-mapel">Mata Pelajaran</label>
-            <select id="ba-mapel"></select>
-            <div class="form-grid-2">
-              <div>
-                <label for="ba-tanggal">Tanggal Pelaksanaan</label>
-                <input type="date" id="ba-tanggal">
-              </div>
-              <div>
-                <label for="ba-sesi">Sesi</label>
-                <select id="ba-sesi">
-                  <option value="Sesi 1">Sesi 1</option>
-                  <option value="Sesi 2">Sesi 2</option>
-                  <option value="Sesi 3">Sesi 3</option>
-                  <option value="SEMUA">Semua Sesi</option>
-                </select>
-              </div>
-              <div>
-                <label for="ba-ruang">Ruang</label>
-                <input type="text" id="ba-ruang" value="Ruang 1">
-              </div>
-              <div>
-                <label for="ba-proktor">Nama Proktor</label>
-                <input type="text" id="ba-proktor" placeholder="Nama lengkap proktor">
-              </div>
-            </div>
-            <label for="ba-pengawas">Nama Pengawas Ruang</label>
-            <input type="text" id="ba-pengawas" placeholder="Nama lengkap pengawas">
-            <label for="ba-catatan">Catatan Kejadian Khusus</label>
-            <textarea id="ba-catatan" rows="2">Pelaksanaan ujian berjalan dengan tertib dan lancar.</textarea>
-            <button class="btn btn-success btn-lg full-btn" onclick="admGenerateBeritaAcara()">
-              <i data-lucide="file-text" class="icon-sm"></i> Cetak Berita Acara (PDF)
+            <p class="muted-text">Buat dokumen Berita Acara resmi lengkap dengan rekap kehadiran otomatis dan kolom tanda tangan.</p>
+            <button class="btn btn-success full-btn" onclick="openModal('modal-form-ba')">
+              <i data-lucide="file-text" class="icon-sm"></i> Buat Berita Acara (PDF)
             </button>
-            <div id="adm-ba-result" class="status-note"></div>
           </div>
         </div>
       </section>
@@ -689,6 +625,231 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- ==================== POPUP MODALS FORM ADMIN ==================== -->
+  <!-- Modal Tambah Mapel -->
+  <div id="modal-form-mapel" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-form-mapel')">
+    <div class="card modal-dialog-sm">
+      <div class="modal-head">
+        <h3>Tambah Mata Pelajaran</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-form-mapel')"><i data-lucide="x" class="icon-xs"></i></button>
+      </div>
+      <label for="m-nama">Nama Mata Pelajaran</label>
+      <input type="text" id="m-nama" placeholder="Contoh: Matematika Wajib">
+      <label for="m-kkm">KKM (Nilai Ketuntasan)</label>
+      <input type="number" id="m-kkm" value="75" min="0" max="100">
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-form-mapel')">Batal</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="admSaveMapel()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Jadwal & Sesi -->
+  <div id="modal-form-jadwal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-form-jadwal')">
+    <div class="card modal-dialog-md">
+      <div class="modal-head">
+        <h3>Buat Jadwal &amp; Sesi Ujian</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-form-jadwal')"><i data-lucide="x" class="icon-xs"></i></button>
+      </div>
+      <div class="form-grid-2">
+        <div>
+          <label for="j-id-ujian">Kode / ID Ujian</label>
+          <input type="text" id="j-id-ujian" value="UAS-2026">
+        </div>
+        <div>
+          <label for="j-mapel">Mata Pelajaran</label>
+          <select id="j-mapel"></select>
+        </div>
+        <div>
+          <label for="j-sesi">Sesi Ujian</label>
+          <select id="j-sesi">
+            <option value="Sesi 1">Sesi 1</option>
+            <option value="Sesi 2">Sesi 2</option>
+            <option value="Sesi 3">Sesi 3</option>
+            <option value="SEMUA">Semua Sesi</option>
+          </select>
+        </div>
+        <div>
+          <label for="j-tanggal">Tanggal Ujian</label>
+          <input type="date" id="j-tanggal">
+        </div>
+        <div>
+          <label for="j-mulai">Jam Mulai</label>
+          <input type="time" id="j-mulai" value="07:30">
+        </div>
+        <div>
+          <label for="j-selesai">Jam Selesai</label>
+          <input type="time" id="j-selesai" value="09:00">
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div>
+          <label for="j-kelas">Target Kelas (misal: 10-A / SEMUA)</label>
+          <input type="text" id="j-kelas" value="SEMUA" placeholder="Contoh: 10-A atau SEMUA">
+        </div>
+        <div>
+          <label for="j-durasi">Durasi Pengerjaan (Menit)</label>
+          <input type="number" id="j-durasi" value="90" min="5">
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-form-jadwal')">Batal</button>
+        <button class="btn btn-success" style="flex:1;" onclick="admSaveJadwal()">Simpan Jadwal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Siswa -->
+  <div id="modal-form-siswa" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-form-siswa')">
+    <div class="card modal-dialog-md">
+      <div class="modal-head">
+        <h3>Tambah Data Siswa</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-form-siswa')"><i data-lucide="x" class="icon-xs"></i></button>
+      </div>
+      <div class="form-grid-2">
+        <div>
+          <label for="s-id">Nomor Peserta / ID</label>
+          <input type="text" id="s-id" placeholder="Contoh: P004">
+        </div>
+        <div>
+          <label for="s-nisn">NISN</label>
+          <input type="text" id="s-nisn" placeholder="10 digit NISN">
+        </div>
+        <div>
+          <label for="s-nama">Nama Lengkap</label>
+          <input type="text" id="s-nama" placeholder="Nama lengkap siswa">
+        </div>
+        <div>
+          <label for="s-kelas">Kelas</label>
+          <input type="text" id="s-kelas" placeholder="Contoh: XII-IPA-1">
+        </div>
+        <div>
+          <label for="s-ruang">Ruang</label>
+          <input type="text" id="s-ruang" value="Ruang 1">
+        </div>
+        <div>
+          <label for="s-sesi">Sesi</label>
+          <select id="s-sesi">
+            <option value="Sesi 1">Sesi 1</option>
+            <option value="Sesi 2">Sesi 2</option>
+            <option value="Sesi 3">Sesi 3</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-form-siswa')">Batal</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="admSaveSiswa()">Simpan Siswa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Import Excel -->
+  <div id="modal-form-excel" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-form-excel')">
+    <div class="card modal-dialog-sm">
+      <div class="modal-head">
+        <h3>Import Soal dari Excel (.xlsx)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-form-excel')"><i data-lucide="x" class="icon-xs"></i></button>
+      </div>
+      <label for="adm-excel-file">Pilih File Excel Soal</label>
+      <input type="file" id="adm-excel-file" accept=".xlsx, .xls">
+      <div id="adm-excel-status" class="status-note"></div>
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-form-excel')">Tutup</button>
+        <button class="btn btn-success" style="flex:1;" onclick="admImportExcel()">Upload &amp; Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Upload Gambar -->
+  <div id="modal-form-gambar" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-form-gambar')">
+    <div class="card modal-dialog-sm">
+      <div class="modal-head">
+        <h3>Upload Gambar Soal ke Drive</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-form-gambar')"><i data-lucide="x" class="icon-xs"></i></button>
+      </div>
+      <label for="adm-img-file">Pilih File Gambar (PNG / JPG)</label>
+      <input type="file" id="adm-img-file" accept="image/*" onchange="admUploadGambar()">
+      <div id="adm-img-result" class="status-note"></div>
+      <button class="btn btn-outline full-btn" onclick="closeModal('modal-form-gambar')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal Cetak Kartu Ujian -->
+  <div id="modal-form-kartu" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-form-kartu')">
+    <div class="card modal-dialog-sm">
+      <div class="modal-head">
+        <h3>Cetak Kartu Ujian (PDF)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-form-kartu')"><i data-lucide="x" class="icon-xs"></i></button>
+      </div>
+      <label for="adm-kartu-kelas">Filter Berdasarkan Kelas</label>
+      <select id="adm-kartu-kelas"></select>
+      <div id="adm-kartu-result" class="status-note"></div>
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-form-kartu')">Tutup</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="admGenerateKartu()">Generate PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Buat Berita Acara -->
+  <div id="modal-form-ba" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-form-ba')">
+    <div class="card modal-dialog-md">
+      <div class="modal-head">
+        <h3>Berita Acara Pelaksanaan Ujian</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-form-ba')"><i data-lucide="x" class="icon-xs"></i></button>
+      </div>
+      <label for="ba-mapel">Mata Pelajaran</label>
+      <select id="ba-mapel"></select>
+      <div class="form-grid-2">
+        <div>
+          <label for="ba-tanggal">Tanggal Pelaksanaan</label>
+          <input type="date" id="ba-tanggal">
+        </div>
+        <div>
+          <label for="ba-sesi">Sesi</label>
+          <select id="ba-sesi">
+            <option value="Sesi 1">Sesi 1</option>
+            <option value="Sesi 2">Sesi 2</option>
+            <option value="Sesi 3">Sesi 3</option>
+            <option value="SEMUA">Semua Sesi</option>
+          </select>
+        </div>
+        <div>
+          <label for="ba-ruang">Ruang</label>
+          <input type="text" id="ba-ruang" value="Ruang 1">
+        </div>
+        <div>
+          <label for="ba-proktor">Nama Proktor</label>
+          <input type="text" id="ba-proktor" placeholder="Nama lengkap proktor">
+        </div>
+      </div>
+      <label for="ba-pengawas">Nama Pengawas Ruang</label>
+      <input type="text" id="ba-pengawas" placeholder="Nama lengkap pengawas">
+      <label for="ba-catatan">Catatan Kejadian Khusus</label>
+      <textarea id="ba-catatan" rows="2">Pelaksanaan ujian berjalan dengan tertib dan lancar.</textarea>
+      <div id="adm-ba-result" class="status-note"></div>
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-form-ba')">Tutup</button>
+        <button class="btn btn-success" style="flex:1;" onclick="admGenerateBeritaAcara()">Cetak PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI AKSI ADMIN (HAPUS, ACAK TOKEN, DLL) -->
+  <div id="modal-admin-confirm" class="modal-backdrop hidden">
+    <div class="card modal-dialog-sm">
+      <div id="ac-icon-wrap" class="dialog-icon bg-red-soft" style="color:var(--danger);">
+        <i data-lucide="alert-triangle" style="width:28px;height:28px;"></i>
+      </div>
+      <h3 id="ac-title" style="text-align:center; margin-bottom:8px;">Konfirmasi Tindakan</h3>
+      <p id="ac-msg" class="muted-text" style="text-align:center; margin:0 0 18px;"></p>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-admin-confirm')">Batal</button>
+        <button id="ac-confirm-btn" class="btn btn-danger" style="flex:1;">Ya, Lanjutkan</button>
+      </div>
+    </div>
   </div>
 
   <script src="js/config.js"></script>
