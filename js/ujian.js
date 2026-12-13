@@ -1,14 +1,13 @@
 let CBT = {
   idSesi: '', peserta: null, config: null, soal: [],
   answers: {}, ragu: {}, currentIdx: 0, pelanggaran: 0,
-  timerInterval: null, saveInterval: null, isFinished: false
+  fontSize: 16, timerInterval: null, saveInterval: null, isFinished: false
 };
 
 function initUjianView(res) {
   document.getElementById('view-ujian').classList.remove('hidden');
   CBT.idSesi = res.idSesi;
   CBT.peserta = res.peserta;
-  document.getElementById('u-avatar').textContent = (CBT.peserta.nama || 'P').charAt(0).toUpperCase();
 
   if (res.alreadyFinished) {
     showSelesaiScreen(res.skor, res.mapel);
@@ -22,8 +21,8 @@ function initUjianView(res) {
   const localBackup = localStorage.getItem('cbt_ans_' + CBT.idSesi);
   CBT.answers = localBackup ? Object.assign({}, res.savedAnswers, JSON.parse(localBackup)) : (res.savedAnswers || {});
 
-  document.getElementById('u-mapel').textContent = CBT.config.mapel;
-  document.getElementById('u-peserta-info').textContent = `${CBT.peserta.nama} • ${CBT.peserta.kelas} • ${CBT.peserta.ruang}`;
+  document.getElementById('u-mapel').textContent = CBT.config.mapel.toUpperCase();
+  document.getElementById('u-peserta-info').textContent = `${CBT.peserta.nama} (${CBT.peserta.kelas}) • ${CBT.peserta.ruang}`;
   document.getElementById('u-tab-count').textContent = CBT.pelanggaran;
   document.getElementById('u-tab-max').textContent = CBT.config.batasTab;
 
@@ -33,6 +32,12 @@ function initUjianView(res) {
   startAutoSave();
   initAntiCheatTab();
   lucide.createIcons();
+}
+
+function setFontSize(delta) {
+  if (delta === 0) CBT.fontSize = 16;
+  else CBT.fontSize = Math.min(22, Math.max(13, CBT.fontSize + delta * 2));
+  document.getElementById('u-pertanyaan').style.fontSize = CBT.fontSize + 'px';
 }
 
 function isSoalAnswered(id) {
@@ -60,19 +65,19 @@ function renderNavGrid() {
   });
 
   document.getElementById('u-answered-count').textContent = `${answeredCount}/${CBT.soal.length}`;
-  const pct = CBT.soal.length ? Math.round((answeredCount / CBT.soal.length) * 100) : 0;
-  document.getElementById('u-progress-fill').style.width = pct + '%';
 }
 
 function renderSoal(idx) {
   CBT.currentIdx = idx;
   const s = CBT.soal[idx];
-  document.getElementById('u-no-label').textContent = `Soal No. ${idx + 1} dari ${CBT.soal.length}`;
+  document.getElementById('u-no-badge').textContent = idx + 1;
   document.getElementById('u-tipe-badge').textContent = s.tipe;
-  document.getElementById('u-pertanyaan').innerHTML = s.pertanyaan;
+  const qEl = document.getElementById('u-pertanyaan');
+  qEl.innerHTML = s.pertanyaan;
+  qEl.style.fontSize = CBT.fontSize + 'px';
 
   const btnRagu = document.getElementById('btn-ragu');
-  btnRagu.className = CBT.ragu[s.id] ? 'btn btn-ragu-active' : 'btn btn-ragu-outline';
+  btnRagu.classList.toggle('active', !!CBT.ragu[s.id]);
 
   const imgBox = document.getElementById('u-gambar-box');
   if (s.gambarUrl) {
@@ -92,7 +97,8 @@ function renderSoal(idx) {
       const isSel = curAns === op.origKey;
       cont.innerHTML += `<label class="opsi-card ${isSel ? 'selected' : ''}">
         <input type="radio" name="pg_${s.id}" value="${op.origKey}" ${isSel ? 'checked' : ''} onchange="setAns('${s.id}', this.value); renderSoal(${idx})">
-        <span><b>${huruf}.</b> ${op.text}</span>
+        <span class="opsi-letter">${huruf}</span>
+        <span>${op.text}</span>
       </label>`;
     });
   } else if (s.tipe === 'PGK') {
@@ -102,7 +108,8 @@ function renderSoal(idx) {
       const isSel = arr.includes(op.origKey);
       cont.innerHTML += `<label class="opsi-card ${isSel ? 'selected' : ''}">
         <input type="checkbox" value="${op.origKey}" ${isSel ? 'checked' : ''} onchange="togglePgk('${s.id}', this.value, this.checked); renderSoal(${idx})">
-        <span><b>${huruf}.</b> ${op.text}</span>
+        <span class="opsi-letter square">${huruf}</span>
+        <span>${op.text}</span>
       </label>`;
     });
   } else if (s.tipe === 'BS') {
@@ -128,7 +135,7 @@ function renderSoal(idx) {
         opts += `<option value="${code}" ${obj[idxKiri]===code?'selected':''}>${code}. ${kItem}</option>`;
       });
       cont.innerHTML += `<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:center; margin-bottom:10px;">
-        <div style="padding:11px 14px; background:#f8fafc; border-radius:10px; border:1px solid var(--border); font-weight:500;">${idxKiri}. ${item}</div>
+        <div style="padding:10px 14px; background:#f8fafc; border-radius:8px; border:1px solid var(--border); font-weight:600;">${idxKiri}. ${item}</div>
         <select onchange="setJodoh('${s.id}', '${idxKiri}', this.value)">${opts}</select>
       </div>`;
     });
@@ -197,7 +204,7 @@ function startAutoSave() {
 
 function startTimer(waktuMulaiISO, durasiMenit) {
   const endTime = new Date(waktuMulaiISO).getTime() + durasiMenit * 60000;
-  const timerEl = document.getElementById('u-timer');
+  const timerBox = document.querySelector('.gov-timer-box');
   CBT.timerInterval = setInterval(() => {
     const diff = endTime - Date.now();
     if (diff <= 0) {
@@ -205,10 +212,10 @@ function startTimer(waktuMulaiISO, durasiMenit) {
       submitFinal('Waktu Habis');
       return;
     }
-    if (diff < 300000) timerEl.classList.add('timer-warn');
+    if (diff < 300000 && timerBox) timerBox.classList.add('timer-warn');
     const m = Math.floor(diff / 60000);
     const s = Math.floor((diff % 60000) / 1000);
-    timerEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    document.getElementById('u-timer').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
   }, 1000);
 }
 
@@ -252,7 +259,7 @@ async function submitFinal(alasan) {
 function showSelesaiScreen(skor, mapel) {
   document.getElementById('ujian-workspace').classList.add('hidden');
   document.getElementById('ujian-selesai').classList.remove('hidden');
-  document.getElementById('u-mapel').textContent = mapel;
+  document.getElementById('u-mapel').textContent = mapel.toUpperCase();
   document.getElementById('selesai-info').textContent = `${CBT.peserta.nama} (${CBT.peserta.kelas})`;
   document.getElementById('selesai-skor').textContent = skor;
   lucide.createIcons();

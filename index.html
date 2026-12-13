@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CBT Sekolah Digital</title>
+  <title>CBT Ujian Berbasis Komputer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,27 +16,25 @@
   <!-- TOAST CONTAINER -->
   <div id="toast-container" class="toast-container"></div>
 
-  <!-- VIEW 1: LOGIN SPLIT-SCREEN -->
-  <div id="view-login" class="login-shell">
-    <div class="login-brand">
-      <div class="brand-badge">
-        <i data-lucide="shield-check" class="icon-sm"></i>
-        <span>Computer Based Test</span>
+  <!-- VIEW 1: LOGIN ALA CBT PEMERINTAH (ANBK / UNBK) -->
+  <div id="view-login" class="gov-login-shell">
+    <header class="gov-login-banner">
+      <div class="gov-banner-inner">
+        <div class="gov-emblem">
+          <i data-lucide="landmark" style="width:28px;height:28px;"></i>
+        </div>
+        <div>
+          <h1 id="app-title">CBT UJIAN BERBASIS KOMPUTER</h1>
+          <span>Sistem Evaluasi Akademik Terpadu • Kemendikbud Style</span>
+        </div>
       </div>
-      <h1 id="app-title">CBT Sekolah Digital</h1>
-      <p class="brand-desc">Platform evaluasi akademik terintegrasi dengan pengacakan soal adaptif, penyimpanan otomatis, dan pengawasan aktivitas secara langsung.</p>
-      <div class="brand-features">
-        <div class="bf-item"><i data-lucide="save" class="icon-sm"></i><span>Auto-save jawaban berkala &amp; cadangan lokal</span></div>
-        <div class="bf-item"><i data-lucide="eye" class="icon-sm"></i><span>Deteksi perpindahan tab otomatis</span></div>
-        <div class="bf-item"><i data-lucide="file-check-2" class="icon-sm"></i><span>Koreksi nilai &amp; laporan PDF instan</span></div>
-      </div>
-    </div>
+    </header>
 
-    <div class="login-panel">
-      <div class="login-card">
-        <div class="login-card-head">
-          <h2>Masuk ke Sistem</h2>
-          <p>Pilih peran Anda untuk melanjutkan.</p>
+    <main class="gov-login-body">
+      <div class="gov-login-card">
+        <div class="gov-card-header">
+          <h2>Selamat Datang</h2>
+          <p>Silakan login menggunakan username, password, dan token ujian.</p>
         </div>
 
         <div class="segmented-tabs">
@@ -44,7 +42,7 @@
             <i data-lucide="graduation-cap" class="icon-sm"></i> Peserta Ujian
           </button>
           <button class="seg-btn" onclick="switchLoginTab('admin', this)">
-            <i data-lucide="user-cog" class="icon-sm"></i> Admin / Pengawas
+            <i data-lucide="user-cog" class="icon-sm"></i> Proktor / Admin
           </button>
         </div>
 
@@ -71,73 +69,82 @@
             </div>
           </div>
           <button id="btn-login-peserta" class="btn btn-primary btn-lg full-btn" onclick="handleLoginPeserta()">
-            <span>Masuk &amp; Mulai Ujian</span>
-            <i data-lucide="arrow-right" class="icon-sm"></i>
+            <span>LOGIN</span>
+            <i data-lucide="log-in" class="icon-sm"></i>
           </button>
         </div>
 
         <div id="form-admin" class="hidden">
           <div class="field-group">
-            <label for="a-pass">Password Administrator</label>
+            <label for="a-pass">Password Proktor / Admin</label>
             <div class="input-icon-wrap">
               <i data-lucide="shield" class="input-icon"></i>
               <input type="password" id="a-pass" placeholder="Masukkan password admin">
             </div>
           </div>
           <button id="btn-login-admin" class="btn btn-primary btn-lg full-btn" onclick="handleLoginAdmin()">
-            <span>Buka Dashboard Admin</span>
+            <span>MASUK PANEL PROKTOR</span>
             <i data-lucide="arrow-right" class="icon-sm"></i>
           </button>
         </div>
 
         <div id="login-msg" class="alert alert-err hidden"></div>
       </div>
-    </div>
+    </main>
   </div>
 
-  <!-- VIEW 2: HALAMAN UJIAN PESERTA -->
+  <!-- VIEW 2: HALAMAN UJIAN ALA ANBK / UNBK -->
   <div id="view-ujian" class="hidden">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="topbar-left">
-          <div class="avatar-circle" id="u-avatar">P</div>
+    <!-- Topbar Biru Pemerintah -->
+    <header class="gov-topbar">
+      <div class="gov-topbar-inner">
+        <div class="gov-topbar-left">
+          <div class="gov-emblem-sm">
+            <i data-lucide="landmark" class="icon-sm"></i>
+          </div>
           <div>
-            <div class="topbar-title" id="u-mapel">Mata Pelajaran</div>
-            <div class="topbar-sub" id="u-peserta-info">Nama Peserta</div>
+            <div class="gov-topbar-title" id="u-mapel">MATA PELAJARAN</div>
+            <div class="gov-topbar-sub" id="u-peserta-info">Nama Peserta</div>
           </div>
         </div>
-        <div class="topbar-right">
-          <div class="status-pill" id="u-save-pill">
+        <div class="gov-topbar-right">
+          <div class="gov-status-pill">
             <span class="pulse-dot"></span>
             <span id="u-save-status">Siap</span>
           </div>
-          <div class="violation-pill" title="Pelanggaran pindah tab">
+          <div class="gov-violation-pill" title="Pelanggaran pindah tab">
             <i data-lucide="alert-triangle" class="icon-xs"></i>
             <span>Tab: <b id="u-tab-count">0</b>/<span id="u-tab-max">3</span></span>
           </div>
-          <div id="u-timer" class="timer-pill">00:00</div>
+          <div class="gov-timer-box">
+            <span class="timer-label">SISA WAKTU</span>
+            <span id="u-timer" class="timer-val">00:00</span>
+          </div>
         </div>
       </div>
-      <div class="progress-track">
-        <div id="u-progress-fill" class="progress-fill" style="width:0%"></div>
-      </div>
     </header>
+
+    <!-- Sub-bar Informasi Soal & Ukuran Font -->
+    <div class="gov-subbar">
+      <div class="gov-subbar-inner">
+        <div class="gov-soal-tag">
+          <span>SOAL NO</span>
+          <span id="u-no-badge" class="gov-no-box">1</span>
+          <span id="u-tipe-badge" class="badge-tipe">PG</span>
+        </div>
+        <div class="gov-font-tools">
+          <span class="muted-text">Ukuran Font:</span>
+          <button class="font-btn" onclick="setFontSize(-1)" title="Perkecil Teks">A-</button>
+          <button class="font-btn" onclick="setFontSize(0)" title="Ukuran Normal">A</button>
+          <button class="font-btn" onclick="setFontSize(1)" title="Perbesar Teks">A+</button>
+        </div>
+      </div>
+    </div>
 
     <main class="container">
       <div id="ujian-workspace" class="ujian-grid">
         <!-- Kartu Soal -->
         <section class="card soal-card">
-          <div class="soal-header">
-            <div class="soal-meta">
-              <span id="u-no-label" class="soal-number">Soal No. 1</span>
-              <span id="u-tipe-badge" class="badge-tipe">PG</span>
-            </div>
-            <button id="btn-ragu" class="btn btn-ragu-outline" onclick="toggleRagu()">
-              <i data-lucide="flag" class="icon-xs"></i>
-              <span>Ragu-ragu</span>
-            </button>
-          </div>
-
           <div id="u-gambar-box" class="hidden soal-img-wrap">
             <img id="u-gambar-img" src="" alt="Gambar Soal" class="soal-img" onclick="zoomImage(this.src)" title="Klik untuk memperbesar">
             <span class="img-hint">Klik gambar untuk memperbesar</span>
@@ -146,20 +153,24 @@
           <div id="u-pertanyaan" class="soal-text"></div>
           <div id="u-opsi-container" class="opsi-list"></div>
 
-          <div class="nav-footer">
-            <button class="btn btn-outline" id="btn-prev-soal" onclick="navSoal(-1)">
-              <i data-lucide="chevron-left" class="icon-sm"></i> Sebelumnya
+          <!-- 3 Tombol Navigasi Bawah Khas ANBK/UNBK -->
+          <div class="gov-nav-footer">
+            <button class="btn btn-secondary" id="btn-prev-soal" onclick="navSoal(-1)">
+              <i data-lucide="chevron-left" class="icon-sm"></i> Soal Sebelumnya
+            </button>
+            <button id="btn-ragu" class="btn btn-ragu" onclick="toggleRagu()">
+              <i data-lucide="check-square" class="icon-sm"></i> Ragu-ragu
             </button>
             <button class="btn btn-primary" id="btn-next-soal" onclick="navSoal(1)">
-              Berikutnya <i data-lucide="chevron-right" class="icon-sm"></i>
+              Soal Berikutnya <i data-lucide="chevron-right" class="icon-sm"></i>
             </button>
           </div>
         </section>
 
-        <!-- Sidebar Navigasi Soal -->
+        <!-- Sidebar Daftar Soal -->
         <aside class="card nav-sidebar">
           <div class="sidebar-title">
-            <span>Navigasi Soal</span>
+            <span>DAFTAR SOAL</span>
             <span id="u-answered-count" class="muted-text">0/0</span>
           </div>
           <div id="u-nav-grid" class="nav-grid"></div>
@@ -169,7 +180,7 @@
             <span><i class="dot dot-empty"></i> Kosong</span>
           </div>
           <button class="btn btn-success btn-lg full-btn" onclick="confirmSubmitUjian()">
-            <i data-lucide="check-circle-2" class="icon-sm"></i> Selesai &amp; Kumpulkan
+            <i data-lucide="check-circle-2" class="icon-sm"></i> Selesai Ujian
           </button>
         </aside>
       </div>
@@ -211,14 +222,14 @@
     </div>
   </div>
 
-  <!-- VIEW 3: DASHBOARD ADMIN -->
+  <!-- VIEW 3: DASHBOARD PROKTOR / ADMIN -->
   <div id="view-admin" class="admin-shell hidden">
     <aside class="admin-sidebar">
       <div class="admin-logo">
-        <i data-lucide="shield-check" class="icon-md"></i>
+        <i data-lucide="landmark" class="icon-md"></i>
         <div>
-          <div class="logo-title">CBT Admin</div>
-          <div class="logo-sub">Control Panel</div>
+          <div class="logo-title">CBT Proktor</div>
+          <div class="logo-sub">Panel Pengawas</div>
         </div>
       </div>
       <nav class="admin-nav">
@@ -243,7 +254,6 @@
     </aside>
 
     <main class="admin-main">
-      <!-- TAB 1: OVERVIEW & TOKEN -->
       <section id="adm-tab-overview" class="adm-tab">
         <div class="page-head">
           <h2>Overview &amp; Kontrol Ujian</h2>
@@ -293,7 +303,6 @@
         </div>
       </section>
 
-      <!-- TAB 2: BANK SOAL & MEDIA -->
       <section id="adm-tab-soal" class="adm-tab hidden">
         <div class="page-head">
           <h2>Bank Soal &amp; Gambar</h2>
@@ -325,7 +334,6 @@
         </div>
       </section>
 
-      <!-- TAB 3: KARTU UJIAN -->
       <section id="adm-tab-kartu" class="adm-tab hidden">
         <div class="page-head">
           <h2>Pembuat Kartu Ujian Otomatis</h2>
@@ -341,7 +349,6 @@
         </div>
       </section>
 
-      <!-- TAB 4: REKAP NILAI & LOG -->
       <section id="adm-tab-laporan" class="adm-tab hidden">
         <div class="page-head">
           <h2>Rekap Nilai &amp; Riwayat Aktivitas</h2>
