@@ -1,3 +1,5 @@
+let PENDING_LOGIN = null;
+
 async function callApi(action, payload = {}) {
   if (!CBT_CONFIG.APPS_SCRIPT_URL || CBT_CONFIG.APPS_SCRIPT_URL.includes('GANTI_DENGAN_ID')) {
     throw new Error('URL Apps Script belum diatur di js/config.js');
@@ -37,20 +39,69 @@ function showLoginError(msg) {
 }
 
 async function handleLoginPeserta() {
-  const username = document.getElementById('p-user').value.trim();
-  const password = document.getElementById('p-pass').value.trim();
+  const nomorPeserta = document.getElementById('p-nomor').value.trim();
   const token = document.getElementById('p-token').value.trim();
-  if (!username || !password || !token) return showLoginError('Lengkapi username, password, dan token.');
+  if (!nomorPeserta || !token) return showLoginError('Masukkan Nomor Peserta dan Token Ujian.');
 
   const btn = document.getElementById('btn-login-peserta');
   btn.disabled = true;
   try {
-    const res = await callApi('loginPeserta', { username, password, token });
+    const res = await callApi('loginPeserta', { nomorPeserta, token });
     if (!res.ok) return showLoginError(res.message);
+
     document.getElementById('view-login').classList.add('hidden');
-    initUjianView(res);
+    if (res.alreadyFinished) {
+      initUjianView(res);
+      return;
+    }
+
+    PENDING_LOGIN = { nomorPeserta, token };
+    showKonfirmasiView(res);
   } catch (err) {
     showLoginError(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function showKonfirmasiView(res) {
+  const p = res.peserta;
+  const c = res.config;
+  document.getElementById('konf-app-title').textContent = c.namaAplikasi || 'CBT UJIAN BERBASIS KOMPUTER';
+  document.getElementById('k-id').textContent = p.id;
+  document.getElementById('k-nisn').textContent = p.nisn;
+  document.getElementById('k-nama').textContent = p.nama;
+  document.getElementById('k-kelas').textContent = p.kelas;
+  document.getElementById('k-ruang').textContent = `${p.ruang} / ${p.sesi}`;
+  document.getElementById('k-mapel').textContent = c.mapel;
+  document.getElementById('k-jumlah').textContent = `${c.jumlahSoal} Soal`;
+  document.getElementById('k-durasi').textContent = `${c.durasiMenit} Menit`;
+  document.getElementById('k-batas').textContent = `Maksimal ${c.batasTab} kali`;
+  document.getElementById('k-resume-note').classList.toggle('hidden', !res.sedangMengerjakan);
+  document.getElementById('view-konfirmasi').classList.remove('hidden');
+  lucide.createIcons();
+}
+
+function batalKonfirmasi() {
+  PENDING_LOGIN = null;
+  document.getElementById('view-konfirmasi').classList.add('hidden');
+  document.getElementById('view-login').classList.remove('hidden');
+}
+
+async function handleMulaiUjian() {
+  if (!PENDING_LOGIN) return;
+  const btn = document.getElementById('btn-mulai-ujian');
+  btn.disabled = true;
+  try {
+    const res = await callApi('mulaiUjian', PENDING_LOGIN);
+    if (!res.ok) {
+      showToast(res.message);
+      return;
+    }
+    document.getElementById('view-konfirmasi').classList.add('hidden');
+    initUjianView(res);
+  } catch (err) {
+    showToast('Gagal memulai ujian: ' + err.message);
   } finally {
     btn.disabled = false;
   }

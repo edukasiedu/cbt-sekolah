@@ -16,7 +16,7 @@
   <!-- TOAST CONTAINER -->
   <div id="toast-container" class="toast-container"></div>
 
-  <!-- VIEW 1: LOGIN ALA CBT PEMERINTAH (ANBK / UNBK) -->
+  <!-- VIEW 1: LOGIN ALA CBT PEMERINTAH (NOMOR PESERTA + TOKEN) -->
   <div id="view-login" class="gov-login-shell">
     <header class="gov-login-banner">
       <div class="gov-banner-inner">
@@ -25,7 +25,7 @@
         </div>
         <div>
           <h1 id="app-title">CBT UJIAN BERBASIS KOMPUTER</h1>
-          <span>Sistem Evaluasi Akademik Terpadu • Kemendikbud Style</span>
+          <span>Sistem Evaluasi Akademik Terpadu</span>
         </div>
       </div>
     </header>
@@ -34,7 +34,7 @@
       <div class="gov-login-card">
         <div class="gov-card-header">
           <h2>Selamat Datang</h2>
-          <p>Silakan login menggunakan username, password, dan token ujian.</p>
+          <p>Masukkan Nomor Peserta dan Token Ujian Anda untuk melanjutkan.</p>
         </div>
 
         <div class="segmented-tabs">
@@ -48,17 +48,10 @@
 
         <div id="form-peserta">
           <div class="field-group">
-            <label for="p-user">Username</label>
+            <label for="p-nomor">Nomor Peserta</label>
             <div class="input-icon-wrap">
-              <i data-lucide="user" class="input-icon"></i>
-              <input type="text" id="p-user" placeholder="Masukkan username peserta">
-            </div>
-          </div>
-          <div class="field-group">
-            <label for="p-pass">Password</label>
-            <div class="input-icon-wrap">
-              <i data-lucide="lock" class="input-icon"></i>
-              <input type="password" id="p-pass" placeholder="Masukkan password">
+              <i data-lucide="id-card" class="input-icon"></i>
+              <input type="text" id="p-nomor" placeholder="Contoh: P001">
             </div>
           </div>
           <div class="field-group">
@@ -93,9 +86,57 @@
     </main>
   </div>
 
+  <!-- VIEW 1B: KONFIRMASI IDENTITAS PESERTA & INFO UJIAN -->
+  <div id="view-konfirmasi" class="gov-login-shell hidden">
+    <header class="gov-login-banner">
+      <div class="gov-banner-inner">
+        <div class="gov-emblem">
+          <i data-lucide="landmark" style="width:28px;height:28px;"></i>
+        </div>
+        <div>
+          <h1 id="konf-app-title">CBT UJIAN BERBASIS KOMPUTER</h1>
+          <span>Konfirmasi Data Peserta &amp; Informasi Ujian</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="gov-login-body">
+      <div class="gov-login-card" style="max-width:560px;">
+        <div class="gov-card-header">
+          <h2>Konfirmasi Data Peserta</h2>
+          <p>Periksa identitas dan informasi ujian di bawah ini sebelum menekan tombol Mulai.</p>
+        </div>
+
+        <table class="data-table" style="margin-bottom:18px;">
+          <tbody>
+            <tr><td width="40%" class="muted-text">Nomor Peserta / ID</td><td><b id="k-id">-</b></td></tr>
+            <tr><td class="muted-text">NISN</td><td id="k-nisn">-</td></tr>
+            <tr><td class="muted-text">Nama Lengkap</td><td><b id="k-nama" style="font-size:15px; color:var(--gov-navy);">-</b></td></tr>
+            <tr><td class="muted-text">Kelas</td><td id="k-kelas">-</td></tr>
+            <tr><td class="muted-text">Ruang / Sesi</td><td id="k-ruang">-</td></tr>
+            <tr><td class="muted-text">Mata Pelajaran</td><td><b id="k-mapel">-</b></td></tr>
+            <tr><td class="muted-text">Jumlah Soal</td><td id="k-jumlah">-</td></tr>
+            <tr><td class="muted-text">Alokasi Waktu</td><td id="k-durasi">-</td></tr>
+            <tr><td class="muted-text">Batas Pindah Tab</td><td id="k-batas">-</td></tr>
+          </tbody>
+        </table>
+
+        <div id="k-resume-note" class="alert hidden" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; margin-bottom:14px;">
+          Anda memiliki sesi ujian yang sedang berjalan. Jawaban sebelumnya akan dipulihkan.
+        </div>
+
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-outline btn-lg" style="flex:1;" onclick="batalKonfirmasi()">Batal</button>
+          <button id="btn-mulai-ujian" class="btn btn-primary btn-lg" style="flex:2;" onclick="handleMulaiUjian()">
+            <i data-lucide="play-circle" class="icon-sm"></i> MULAI UJIAN
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
   <!-- VIEW 2: HALAMAN UJIAN ALA ANBK / UNBK -->
   <div id="view-ujian" class="hidden">
-    <!-- Topbar Biru Pemerintah -->
     <header class="gov-topbar">
       <div class="gov-topbar-inner">
         <div class="gov-topbar-left">
@@ -124,7 +165,6 @@
       </div>
     </header>
 
-    <!-- Sub-bar Informasi Soal & Ukuran Font -->
     <div class="gov-subbar">
       <div class="gov-subbar-inner">
         <div class="gov-soal-tag">
@@ -143,7 +183,6 @@
 
     <main class="container">
       <div id="ujian-workspace" class="ujian-grid">
-        <!-- Kartu Soal -->
         <section class="card soal-card">
           <div id="u-gambar-box" class="hidden soal-img-wrap">
             <img id="u-gambar-img" src="" alt="Gambar Soal" class="soal-img" onclick="zoomImage(this.src)" title="Klik untuk memperbesar">
@@ -153,7 +192,6 @@
           <div id="u-pertanyaan" class="soal-text"></div>
           <div id="u-opsi-container" class="opsi-list"></div>
 
-          <!-- 3 Tombol Navigasi Bawah Khas ANBK/UNBK -->
           <div class="gov-nav-footer">
             <button class="btn btn-secondary" id="btn-prev-soal" onclick="navSoal(-1)">
               <i data-lucide="chevron-left" class="icon-sm"></i> Soal Sebelumnya
@@ -167,7 +205,6 @@
           </div>
         </section>
 
-        <!-- Sidebar Daftar Soal -->
         <aside class="card nav-sidebar">
           <div class="sidebar-title">
             <span>DAFTAR SOAL</span>
@@ -185,7 +222,6 @@
         </aside>
       </div>
 
-      <!-- Layar Selesai Ujian -->
       <div id="ujian-selesai" class="card selesai-card hidden">
         <div class="selesai-icon"><i data-lucide="award" style="width:40px;height:40px;"></i></div>
         <h2>Ujian Telah Diselesaikan</h2>
