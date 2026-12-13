@@ -172,17 +172,23 @@
           <span id="u-no-badge" class="gov-no-box">1</span>
           <span id="u-tipe-badge" class="badge-tipe">PG</span>
         </div>
-        <div class="gov-font-tools">
-          <span class="muted-text">Ukuran Font:</span>
-          <button class="font-btn" onclick="setFontSize(-1)" title="Perkecil Teks">A-</button>
-          <button class="font-btn" onclick="setFontSize(0)" title="Ukuran Normal">A</button>
-          <button class="font-btn" onclick="setFontSize(1)" title="Perbesar Teks">A+</button>
+        <div class="gov-subbar-actions">
+          <div class="gov-font-tools">
+            <span class="muted-text hide-sm">Font:</span>
+            <button class="font-btn" onclick="setFontSize(-1)" title="Perkecil Teks">A-</button>
+            <button class="font-btn" onclick="setFontSize(0)" title="Ukuran Normal">A</button>
+            <button class="font-btn" onclick="setFontSize(1)" title="Perbesar Teks">A+</button>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="toggleDaftarSoal(true)">
+            <i data-lucide="layout-grid" class="icon-xs"></i>
+            <span>Daftar Soal (<span id="u-answered-btn">0/0</span>)</span>
+          </button>
         </div>
       </div>
     </div>
 
-    <main class="container">
-      <div id="ujian-workspace" class="ujian-grid">
+    <main class="container container-narrow">
+      <div id="ujian-workspace">
         <section class="card soal-card">
           <div id="u-gambar-box" class="hidden soal-img-wrap">
             <img id="u-gambar-img" src="" alt="Gambar Soal" class="soal-img" onclick="zoomImage(this.src)" title="Klik untuk memperbesar">
@@ -192,34 +198,22 @@
           <div id="u-pertanyaan" class="soal-text"></div>
           <div id="u-opsi-container" class="opsi-list"></div>
 
+          <!-- 3 Tombol Navigasi Bawah Sejajar 1 Baris -->
           <div class="gov-nav-footer">
             <button class="btn btn-secondary" id="btn-prev-soal" onclick="navSoal(-1)">
-              <i data-lucide="chevron-left" class="icon-sm"></i> Soal Sebelumnya
+              <i data-lucide="chevron-left" class="icon-sm"></i>
+              <span><span class="hide-sm">Soal </span>Sebelumnya</span>
             </button>
             <button id="btn-ragu" class="btn btn-ragu" onclick="toggleRagu()">
-              <i data-lucide="check-square" class="icon-sm"></i> Ragu-ragu
+              <i data-lucide="check-square" class="icon-sm"></i>
+              <span>Ragu-ragu</span>
             </button>
             <button class="btn btn-primary" id="btn-next-soal" onclick="navSoal(1)">
-              Soal Berikutnya <i data-lucide="chevron-right" class="icon-sm"></i>
+              <span><span class="hide-sm">Soal </span>Berikutnya</span>
+              <i data-lucide="chevron-right" class="icon-sm"></i>
             </button>
           </div>
         </section>
-
-        <aside class="card nav-sidebar">
-          <div class="sidebar-title">
-            <span>DAFTAR SOAL</span>
-            <span id="u-answered-count" class="muted-text">0/0</span>
-          </div>
-          <div id="u-nav-grid" class="nav-grid"></div>
-          <div class="nav-legend">
-            <span><i class="dot dot-done"></i> Terjawab</span>
-            <span><i class="dot dot-ragu"></i> Ragu</span>
-            <span><i class="dot dot-empty"></i> Kosong</span>
-          </div>
-          <button class="btn btn-success btn-lg full-btn" onclick="confirmSubmitUjian()">
-            <i data-lucide="check-circle-2" class="icon-sm"></i> Selesai Ujian
-          </button>
-        </aside>
       </div>
 
       <div id="ujian-selesai" class="card selesai-card hidden">
@@ -241,6 +235,30 @@
         <div id="pdf-link-box" style="margin-top:16px;"></div>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL MENU DAFTAR SOAL TRANSPARAN -->
+  <div id="modal-daftar-soal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleDaftarSoal(false)">
+    <div class="card daftar-soal-glass">
+      <div class="daftar-soal-head">
+        <div>
+          <h3 style="margin:0; color:var(--gov-navy);">DAFTAR SOAL</h3>
+          <span class="muted-text">Terjawab: <b id="u-answered-count">0/0</b></span>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="toggleDaftarSoal(false)" title="Tutup">
+          <i data-lucide="x" class="icon-sm"></i>
+        </button>
+      </div>
+      <div id="u-nav-grid" class="nav-grid"></div>
+      <div class="nav-legend">
+        <span><i class="dot dot-done"></i> Terjawab</span>
+        <span><i class="dot dot-ragu"></i> Ragu</span>
+        <span><i class="dot dot-empty"></i> Kosong</span>
+      </div>
+      <button class="btn btn-success btn-lg full-btn" onclick="confirmSubmitUjian()">
+        <i data-lucide="check-circle-2" class="icon-sm"></i> Selesai &amp; Kumpulkan Ujian
+      </button>
+    </div>
   </div>
 
   <!-- MODAL ZOOM GAMBAR -->

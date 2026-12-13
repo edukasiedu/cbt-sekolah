@@ -34,6 +34,12 @@ function initUjianView(res) {
   lucide.createIcons();
 }
 
+function toggleDaftarSoal(show) {
+  const modal = document.getElementById('modal-daftar-soal');
+  modal.classList.toggle('hidden', !show);
+  if (show) lucide.createIcons();
+}
+
 function setFontSize(delta) {
   if (delta === 0) CBT.fontSize = 16;
   else CBT.fontSize = Math.min(22, Math.max(13, CBT.fontSize + delta * 2));
@@ -60,11 +66,16 @@ function renderNavGrid() {
     btn.textContent = idx + 1;
     btn.className = 'nav-num-btn' +
       (idx === CBT.currentIdx ? ' active' : (CBT.ragu[s.id] ? ' ragu' : (isAnswered ? ' done' : '')));
-    btn.onclick = () => renderSoal(idx);
+    btn.onclick = () => {
+      renderSoal(idx);
+      toggleDaftarSoal(false);
+    };
     grid.appendChild(btn);
   });
 
-  document.getElementById('u-answered-count').textContent = `${answeredCount}/${CBT.soal.length}`;
+  const labelCount = `${answeredCount}/${CBT.soal.length}`;
+  document.getElementById('u-answered-count').textContent = labelCount;
+  document.getElementById('u-answered-btn').textContent = labelCount;
 }
 
 function renderSoal(idx) {
@@ -240,7 +251,10 @@ function initAntiCheatTab() {
 }
 
 function confirmSubmitUjian() {
-  if (confirm('Yakin ingin menyelesaikan dan mengumpulkan ujian sekarang?')) submitFinal('Submit Manual');
+  if (confirm('Yakin ingin menyelesaikan dan mengumpulkan ujian sekarang?')) {
+    toggleDaftarSoal(false);
+    submitFinal('Submit Manual');
+  }
 }
 
 async function submitFinal(alasan) {

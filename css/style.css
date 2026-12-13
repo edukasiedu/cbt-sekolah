@@ -30,17 +30,18 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 
 /* BUTTONS & INPUTS */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 10px 16px; border-radius: 8px; border: 1px solid transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 14px; border-radius: 8px; border: 1px solid transparent;
   cursor: pointer; font-weight: 700; font-size: 13.5px; transition: all 0.15s;
 }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-lg { padding: 12px 20px; font-size: 14.5px; }
 .btn-sm { padding: 6px 12px; font-size: 12.5px; }
 .full-btn { width: 100%; margin-top: 16px; }
 .btn-primary { background: var(--gov-blue); color: #fff; }
-.btn-primary:hover { background: var(--gov-blue-hover); }
+.btn-primary:hover:not(:disabled) { background: var(--gov-blue-hover); }
 .btn-secondary { background: #475569; color: #fff; }
-.btn-secondary:hover { background: #334155; }
+.btn-secondary:hover:not(:disabled) { background: #334155; }
 .btn-ragu { background: var(--warn); color: #fff; }
 .btn-ragu.active { background: #d97706; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); }
 .btn-success { background: var(--success); color: #fff; }
@@ -73,7 +74,7 @@ input:focus, select:focus { outline: none; border-color: var(--gov-blue); box-sh
 .gov-login-shell { min-height: 100vh; display: flex; flex-direction: column; background: #e2e8f0; }
 .gov-login-banner { background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%); color: #fff; padding: 18px 24px; box-shadow: var(--shadow-md); }
 .gov-banner-inner { max-width: 1140px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
-.gov-emblem { width: 48px; height: 48px; border-radius: 10px; background: rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; }
+.gov-emblem { width: 48px; height: 48px; flex-shrink: 0; border-radius: 10px; background: rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; }
 .gov-login-banner h1 { margin: 0; font-size: 20px; letter-spacing: 0.4px; }
 .gov-login-banner span { font-size: 12.5px; color: #dbeafe; }
 
@@ -90,9 +91,9 @@ input:focus, select:focus { outline: none; border-color: var(--gov-blue); box-sh
 
 /* TOPBAR UJIAN PEMERINTAH */
 .gov-topbar { background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%); color: #fff; position: sticky; top: 0; z-index: 60; box-shadow: var(--shadow-md); }
-.gov-topbar-inner { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.gov-topbar-left { display: flex; align-items: center; gap: 12px; }
-.gov-emblem-sm { width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; }
+.gov-topbar-inner { max-width: 920px; margin: 0 auto; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gov-topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gov-emblem-sm { width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; }
 .gov-topbar-title { font-weight: 800; font-size: 14.5px; letter-spacing: 0.3px; }
 .gov-topbar-sub { font-size: 12px; color: #dbeafe; }
 .gov-topbar-right { display: flex; align-items: center; gap: 10px; }
@@ -105,17 +106,18 @@ input:focus, select:focus { outline: none; border-color: var(--gov-blue); box-sh
 .timer-warn { background: var(--danger); }
 
 .gov-subbar { background: #fff; border-bottom: 1px solid var(--border); }
-.gov-subbar-inner { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.gov-subbar-inner { max-width: 920px; margin: 0 auto; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .gov-soal-tag { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; color: var(--gov-navy); }
 .gov-no-box { background: var(--gov-blue); color: #fff; padding: 3px 11px; border-radius: 5px; font-weight: 800; }
 .badge-tipe { font-size: 11.5px; padding: 3px 10px; border-radius: 5px; background: #e2e8f0; color: #334155; font-weight: 700; }
-.gov-font-tools { display: flex; align-items: center; gap: 6px; }
-.font-btn { padding: 4px 10px; border: 1px solid var(--border); background: #f8fafc; border-radius: 5px; font-weight: 700; cursor: pointer; font-size: 12.5px; }
+.gov-subbar-actions { display: flex; align-items: center; gap: 12px; }
+.gov-font-tools { display: flex; align-items: center; gap: 4px; }
+.font-btn { padding: 4px 9px; border: 1px solid var(--border); background: #f8fafc; border-radius: 5px; font-weight: 700; cursor: pointer; font-size: 12px; }
 .font-btn:hover { background: #e2e8f0; }
 
-/* AREA SOAL & OPSI BULAT HURUF KHAS ANBK */
+/* AREA SOAL & 3 TOMBOL SEJAJAR 1 BARIS */
 .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
-.ujian-grid { display: grid; grid-template-columns: 1fr 280px; gap: 18px; align-items: start; }
+.container-narrow { max-width: 920px; }
 .soal-img-wrap { margin-bottom: 16px; text-align: center; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
 .soal-img { max-width: 100%; max-height: 320px; border-radius: 6px; cursor: zoom-in; }
 .img-hint { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
@@ -137,19 +139,43 @@ input:focus, select:focus { outline: none; border-color: var(--gov-blue); box-sh
 .opsi-letter.square { border-radius: 6px; }
 .opsi-card.selected .opsi-letter { background: var(--gov-blue); border-color: var(--gov-blue); color: #fff; }
 
-.gov-nav-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+/* 3 Tombol Bawah Selalu Sejajar 1 Baris (Desktop & Smartphone) */
+.gov-nav-footer {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.gov-nav-footer .btn { width: 100%; white-space: nowrap; }
 
-.nav-sidebar { position: sticky; top: 72px; }
-.sidebar-title { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 12px; font-size: 13.5px; color: var(--gov-navy); }
-.nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+/* MENU POPUP DAFTAR SOAL TRANSPARAN */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+}
+.daftar-soal-glass {
+  width: 100%; max-width: 420px;
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+}
+.daftar-soal-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 14px; max-height: 45vh; overflow-y: auto; }
 .nav-num-btn {
-  padding: 8px 0; border-radius: 6px; border: 1px solid var(--border);
-  background: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+  padding: 9px 0; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.85); font-weight: 700; font-size: 13px; cursor: pointer;
 }
 .nav-num-btn.active { background: var(--gov-blue); color: #fff; border-color: var(--gov-blue); }
 .nav-num-btn.done { background: #1e293b; color: #fff; border-color: #1e293b; }
 .nav-num-btn.ragu { background: var(--warn); color: #fff; border-color: #d97706; }
-.nav-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border); }
+.nav-legend { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
 .dot-done { background: #1e293b; }
 .dot-ragu { background: var(--warn); }
@@ -162,7 +188,6 @@ input:focus, select:focus { outline: none; border-color: var(--gov-blue); box-sh
 .skor-caption { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--gov-navy); }
 .skor-final { font-size: 50px; font-weight: 800; color: var(--gov-blue); line-height: 1.1; margin-top: 4px; }
 .selesai-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
-.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; }
 .modal-warn-card { max-width: 400px; text-align: center; }
 .warn-icon { width: 60px; height: 60px; border-radius: 14px; background: var(--danger-soft); color: var(--danger); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
 
@@ -173,7 +198,7 @@ input:focus, select:focus { outline: none; border-color: var(--gov-blue); box-sh
 .logo-title { font-weight: 800; font-size: 16px; }
 .logo-sub { font-size: 11.5px; color: #bfdbfe; }
 .admin-nav { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; flex: 1; }
-.adm-nav-btn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: none; background: transparent; color: #dbeafe; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.adm-nav-btn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: none; background: transparent; color: #dbeafe; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; white-space: nowrap; }
 .adm-nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
 .adm-nav-btn.active { background: var(--gov-blue); color: #fff; }
 .admin-main { padding: 28px; max-width: 1120px; }
@@ -199,7 +224,33 @@ input:focus, select:focus { outline: none; border-color: var(--gov-blue); box-sh
 .pill-err { background: var(--danger-soft); color: #991b1b; }
 .pill-info { background: var(--gov-soft); color: var(--gov-navy); }
 
+/* RESPONSIVE TABLET & SMARTPHONE */
 @media (max-width: 900px) {
-  .ujian-grid, .admin-shell, .two-col-grid, .kpi-grid { grid-template-columns: 1fr; }
-  .admin-sidebar { height: auto; position: static; }
+  .admin-shell, .two-col-grid, .kpi-grid { grid-template-columns: 1fr; }
+  .admin-sidebar { height: auto; position: static; padding: 14px; }
+  .admin-nav { flex-direction: row; overflow-x: auto; margin-top: 12px; padding-bottom: 4px; }
+  .admin-sidebar-foot { display: none; }
+  .admin-main { padding: 16px; }
+}
+
+@media (max-width: 640px) {
+  .hide-sm { display: none; }
+  .gov-login-banner { padding: 14px 16px; }
+  .gov-login-banner h1 { font-size: 16px; }
+  .gov-login-card { padding: 20px; }
+
+  .gov-topbar { position: static; }
+  .gov-topbar-inner { padding: 12px 14px; gap: 10px; }
+  .gov-topbar-title { font-size: 13.5px; }
+  .gov-topbar-right { width: 100%; justify-content: space-between; gap: 6px; }
+  .gov-timer-box { padding: 4px 10px; }
+  .timer-val { font-size: 14px; }
+
+  .gov-subbar-inner { padding: 8px 14px; }
+  .container { padding: 12px; }
+  .card { padding: 16px; }
+
+  /* 3 tombol tetap sejajar 1 baris di smartphone */
+  .gov-nav-footer { gap: 6px; }
+  .gov-nav-footer .btn { padding: 10px 6px; font-size: 12px; gap: 4px; }
 }
