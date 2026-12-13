@@ -73,10 +73,12 @@ function showKonfirmasiView(res) {
   document.getElementById('k-nama').textContent = p.nama;
   document.getElementById('k-kelas').textContent = p.kelas;
   document.getElementById('k-ruang').textContent = `${p.ruang} / ${p.sesi}`;
+  document.getElementById('k-ta').textContent = c.tahunAjaran || '-';
   document.getElementById('k-mapel').textContent = c.mapel;
+  document.getElementById('k-jadwal').textContent = c.jadwalInfo || 'Sesuai Jadwal Aktif';
   document.getElementById('k-jumlah').textContent = `${c.jumlahSoal} Soal`;
   document.getElementById('k-durasi').textContent = `${c.durasiMenit} Menit`;
-  document.getElementById('k-batas').textContent = `Maksimal ${c.batasTab} kali`;
+  document.getElementById('k-batas').textContent = `Layar Penuh (Maksimal ${c.batasTab}x pelanggaran)`;
   document.getElementById('k-resume-note').classList.toggle('hidden', !res.sedangMengerjakan);
   document.getElementById('view-konfirmasi').classList.remove('hidden');
   lucide.createIcons();
@@ -92,6 +94,14 @@ async function handleMulaiUjian() {
   if (!PENDING_LOGIN) return;
   const btn = document.getElementById('btn-mulai-ujian');
   btn.disabled = true;
+
+  // Masuk mode layar penuh saat tombol mulai ditekan
+  try {
+    if (document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } catch (e) {}
+
   try {
     const res = await callApi('mulaiUjian', PENDING_LOGIN);
     if (!res.ok) {

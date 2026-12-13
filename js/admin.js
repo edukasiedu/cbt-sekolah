@@ -7,14 +7,31 @@ function initAdminView(pass, res) {
   document.getElementById('adm-token-box').textContent = res.settings.TOKEN_UJIAN;
   document.getElementById('adm-status').value = String(res.settings.STATUS_AKTIF).toUpperCase();
 
-  const optHtml = '<option value="SEMUA">Semua Kelas</option>' +
-    (res.kelasList || []).map(k => `<option value="${k}">${k}</option>`).join('');
-  document.getElementById('adm-kartu-kelas').innerHTML = optHtml;
-  document.getElementById('adm-rekap-kelas').innerHTML = optHtml;
+  const ta = res.settings.TAHUN_AJARAN || '-';
+  document.getElementById('adm-ta-badge').textContent = 'Tahun Ajaran: ' + ta + ' (Otomatis)';
+  document.getElementById('adm-sidebar-ta').textContent = 'TA ' + ta;
+  document.getElementById('adm-mob-ta').textContent = 'TA ' + ta;
+
+  updateKelasDropdowns(res.kelasList || []);
+  renderMapelList(res.mapelList || []);
+  renderSiswaList(res.siswaList || []);
+  renderJadwalList(res.jadwalList || []);
+
+  // Set default tanggal hari ini di form jadwal & berita acara
+  const todayStr = new Date().toISOString().split('T')[0];
+  document.getElementById('j-tanggal').value = todayStr;
+  document.getElementById('ba-tanggal').value = todayStr;
 
   admLoadRekap();
   admLoadLog();
   lucide.createIcons();
+}
+
+function toggleAdminDrawer(open) {
+  const sidebar = document.getElementById('admin-sidebar');
+  const backdrop = document.getElementById('admin-drawer-backdrop');
+  sidebar.classList.toggle('open', open);
+  backdrop.classList.toggle('hidden', !open);
 }
 
 function switchAdminTab(tabName, btn) {
@@ -22,6 +39,14 @@ function switchAdminTab(tabName, btn) {
   btn.classList.add('active');
   document.querySelectorAll('.adm-tab').forEach(sec => sec.classList.add('hidden'));
   document.getElementById('adm-tab-' + tabName).classList.remove('hidden');
+  toggleAdminDrawer(false);
+}
+
+function updateKelasDropdowns(kelasList) {
+  const optHtml = '<option value="SEMUA">Semua Kelas</option>' +
+    kelasList.map(k => `<option value="${k}">${k}</option>`).join('');
+  document.getElementById('adm-kartu-kelas').innerHTML = optHtml;
+  document.getElementById('adm-rekap-kelas').innerHTML = optHtml;
 }
 
 function copyToken() {
@@ -44,6 +69,127 @@ async function admToggleStatus() {
   showToast('Status ujian diubah menjadi ' + (val === 'TRUE' ? 'AKTIF' : 'NONAKTIF'));
 }
 
+/* ==================== MATA PELAJARAN ==================== */
+function renderMapelList(rows) {
+  const opts = rows.map(m => `<option value="${m.nama}">${m.nama}</option>`).join('') ||
+    '<option value="Informatika & Literasi Digital">Informatika & Literasi Digital</option>';
+  document.getElementById('j-mapel').innerHTML = opts;
+  document.getElementById('ba-mapel').innerHTML = opts;
+
+  document.getElementById('adm-mapel-body').innerHTML = rows.map(m => `<tr>
+    <td><b>${m.nama}</b></td>
+    <td>${m.kkm}</td>
+    <td><span class="pill pill-ok">${m.status}</span></td>
+    <td><button class="btn btn-outline btn-sm" onclick="admDeleteMapel('${m.id}')">Hapus</button></td>
+  </tr>`).join('') || '<tr><td colspan="4" class="muted-text">Belum ada mata pelajaran.</td></tr>';
+}
+
+async function admSaveMapel() {
+  const nama = document.getElementById('m-nama').value.trim();
+  const kkm = Number(document.getElementById('m-kkm').value || 75);
+  if (!nama) return showToast('Masukkan nama mata pelajaran.');
+  const res = await callApi('saveMapel', { adminPass: ADMIN_PASS, data: { nama, kkm } });
+  if (res.ok) {
+    document.getElementById('m-nama').value = '';
+    renderMapelList(res.rows);
+    showToast('Mata pelajaran ditambahkan.');
+  }
+}
+
+async function admDeleteMapel(id) {
+  if (!confirm('Hapus mata pelajaran ini?')) return;
+  const res = await callApi('deleteMapel', { adminPass: ADMIN_PASS, id });
+  if (res.ok) {
+    const listRes = await callApi('getMapelList', { adminPass: ADMIN_PASS });
+    if (listRes.ok) renderMapelList(listRes.rows);
+    showToast('Mata pelajaran dihapus.');
+  }
+}
+
+/* ==================== JADWAL & SESI ==================== */
+function renderJadwalList(rows) {
+  document.getElementById('adm-jadwal-body').innerHTML = rows.map(j => `<tr>
+    <td><b>${j.idUjian}</b></td>
+    <td>${j.mapel}</td>
+    <td><span class="pill pill-info">${j.sesi}</span></td>
+    <td>${j.tanggal}</td>
+    <td>${j.jamMulai} - ${j.jamSelesai}</td>
+    <td>${j.durasi} mnt</td>
+    <td><button class="btn btn-outline btn-sm" onclick="admDeleteJadwal('${j.id}')">Hapus</button></td>
+  </tr>`).join('') || '<tr><td colspan="7" class="muted-text">Belum ada jadwal ujian.</td></tr>';
+}
+
+async function admSaveJadwal() {
+  const data = {
+    idUjian: document.getElementById('j-id-ujian').value.trim(),
+    mapel: document.getElementById('j-mapel').value,
+    sesi: document.getElementById('j-sesi').value,
+    tanggal: document.getElementById('j-tanggal').value,
+    jamMulai: document.getElementById('j-mulai').value,
+    jamSelesai: document.getElementById('j-selesai').value,
+    durasi: Number(document.getElementById('j-durasi').value || 60)
+  };
+  if (!data.idUjian || !data.mapel || !data.tanggal) return showToast('Lengkapi ID Ujian, Mapel, dan Tanggal.');
+  const res = await callApi('saveJadwal', { adminPass: ADMIN_PASS, data });
+  if (res.ok) {
+    renderJadwalList(res.rows);
+    showToast('Jadwal ujian berhasil disimpan.');
+  }
+}
+
+async function admDeleteJadwal(id) {
+  if (!confirm('Hapus jadwal ini?')) return;
+  const res = await callApi('deleteJadwal', { adminPass: ADMIN_PASS, id });
+  if (res.ok) {
+    const listRes = await callApi('getJadwalList', { adminPass: ADMIN_PASS });
+    if (listRes.ok) renderJadwalList(listRes.rows);
+    showToast('Jadwal dihapus.');
+  }
+}
+
+/* ==================== DATA SISWA ==================== */
+function renderSiswaList(rows) {
+  document.getElementById('adm-siswa-body').innerHTML = rows.map(s => `<tr>
+    <td><b>${s.id}</b></td>
+    <td>${s.nisn}</td>
+    <td>${s.nama}</td>
+    <td>${s.kelas}</td>
+    <td>${s.ruang}</td>
+    <td><span class="pill pill-info">${s.sesi}</span></td>
+    <td><button class="btn btn-outline btn-sm" onclick="admDeleteSiswa('${s.id}')">Hapus</button></td>
+  </tr>`).join('') || '<tr><td colspan="7" class="muted-text">Belum ada data siswa.</td></tr>';
+}
+
+async function admSaveSiswa() {
+  const data = {
+    id: document.getElementById('s-id').value.trim(),
+    nisn: document.getElementById('s-nisn').value.trim(),
+    nama: document.getElementById('s-nama').value.trim(),
+    kelas: document.getElementById('s-kelas').value.trim(),
+    ruang: document.getElementById('s-ruang').value.trim(),
+    sesi: document.getElementById('s-sesi').value
+  };
+  if (!data.nama || !data.kelas) return showToast('Nama dan Kelas wajib diisi.');
+  const res = await callApi('saveSiswa', { adminPass: ADMIN_PASS, data });
+  if (res.ok) {
+    ['s-id', 's-nisn', 's-nama', 's-kelas'].forEach(i => document.getElementById(i).value = '');
+    renderSiswaList(res.rows);
+    updateKelasDropdowns(res.kelasList || []);
+    showToast('Data siswa berhasil ditambahkan.');
+  }
+}
+
+async function admDeleteSiswa(id) {
+  if (!confirm('Hapus peserta ' + id + '?')) return;
+  const res = await callApi('deleteSiswa', { adminPass: ADMIN_PASS, id });
+  if (res.ok) {
+    const listRes = await callApi('getSiswaList', { adminPass: ADMIN_PASS });
+    if (listRes.ok) renderSiswaList(listRes.rows);
+    showToast('Data siswa dihapus.');
+  }
+}
+
+/* ==================== BANK SOAL & MEDIA ==================== */
 function admDownloadTemplateExcel() {
   const sampleRows = [
     {
@@ -135,6 +281,7 @@ function admUploadGambar() {
   reader.readAsDataURL(file);
 }
 
+/* ==================== KARTU UJIAN & BERITA ACARA PDF ==================== */
 async function admGenerateKartu() {
   const kelas = document.getElementById('adm-kartu-kelas').value;
   const box = document.getElementById('adm-kartu-result');
@@ -149,13 +296,35 @@ async function admGenerateKartu() {
   }
 }
 
+async function admGenerateBeritaAcara() {
+  const box = document.getElementById('adm-ba-result');
+  box.textContent = 'Membuat Berita Acara Pelaksanaan Ujian (PDF)...';
+  const data = {
+    mapel: document.getElementById('ba-mapel').value,
+    tanggal: document.getElementById('ba-tanggal').value,
+    sesi: document.getElementById('ba-sesi').value,
+    ruang: document.getElementById('ba-ruang').value.trim(),
+    proktor: document.getElementById('ba-proktor').value.trim(),
+    pengawas: document.getElementById('ba-pengawas').value.trim(),
+    catatan: document.getElementById('ba-catatan').value.trim()
+  };
+  try {
+    const res = await callApi('generateBeritaAcaraPDF', { adminPass: ADMIN_PASS, data });
+    box.innerHTML = res.ok
+      ? `<a href="${res.url}" target="_blank" class="btn btn-success full-btn" style="text-decoration:none;">Unduh PDF Berita Acara</a>`
+      : res.message;
+  } catch (err) {
+    box.textContent = 'Gagal: ' + err.message;
+  }
+}
+
+/* ==================== REKAP NILAI & LOG ==================== */
 async function admLoadRekap() {
   const kelas = document.getElementById('adm-rekap-kelas').value;
   const res = await callApi('getRekapNilaiPerKelas', { adminPass: ADMIN_PASS, filterKelas: kelas });
   if (!res.ok) return;
   LAST_REKAP = res.rows;
 
-  // Update KPI Cards
   const total = res.rows.length;
   const avg = total ? (res.rows.reduce((a, b) => a + b.skor, 0) / total).toFixed(1) : 0;
   const totalTab = res.rows.reduce((a, b) => a + b.pelanggaran, 0);

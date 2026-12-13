@@ -51,14 +51,14 @@
             <label for="p-nomor">Nomor Peserta</label>
             <div class="input-icon-wrap">
               <i data-lucide="id-card" class="input-icon"></i>
-              <input type="text" id="p-nomor" placeholder="Contoh: P001">
+              <input type="text" id="p-nomor" placeholder="Contoh: P001" autocomplete="off">
             </div>
           </div>
           <div class="field-group">
             <label for="p-token">Token Ujian</label>
             <div class="input-icon-wrap">
               <i data-lucide="key-round" class="input-icon"></i>
-              <input type="text" id="p-token" class="token-input" placeholder="6 KARAKTER" maxlength="8">
+              <input type="text" id="p-token" class="token-input" placeholder="6 KARAKTER" maxlength="8" autocomplete="off">
             </div>
           </div>
           <button id="btn-login-peserta" class="btn btn-primary btn-lg full-btn" onclick="handleLoginPeserta()">
@@ -107,19 +107,23 @@
           <p>Periksa identitas dan informasi ujian di bawah ini sebelum menekan tombol Mulai.</p>
         </div>
 
-        <table class="data-table" style="margin-bottom:18px;">
-          <tbody>
-            <tr><td width="40%" class="muted-text">Nomor Peserta / ID</td><td><b id="k-id">-</b></td></tr>
-            <tr><td class="muted-text">NISN</td><td id="k-nisn">-</td></tr>
-            <tr><td class="muted-text">Nama Lengkap</td><td><b id="k-nama" style="font-size:15px; color:var(--gov-navy);">-</b></td></tr>
-            <tr><td class="muted-text">Kelas</td><td id="k-kelas">-</td></tr>
-            <tr><td class="muted-text">Ruang / Sesi</td><td id="k-ruang">-</td></tr>
-            <tr><td class="muted-text">Mata Pelajaran</td><td><b id="k-mapel">-</b></td></tr>
-            <tr><td class="muted-text">Jumlah Soal</td><td id="k-jumlah">-</td></tr>
-            <tr><td class="muted-text">Alokasi Waktu</td><td id="k-durasi">-</td></tr>
-            <tr><td class="muted-text">Batas Pindah Tab</td><td id="k-batas">-</td></tr>
-          </tbody>
-        </table>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table class="data-table">
+            <tbody>
+              <tr><td width="42%" class="muted-text">Nomor Peserta / ID</td><td><b id="k-id">-</b></td></tr>
+              <tr><td class="muted-text">NISN</td><td id="k-nisn">-</td></tr>
+              <tr><td class="muted-text">Nama Lengkap</td><td><b id="k-nama" style="font-size:15px; color:var(--gov-navy);">-</b></td></tr>
+              <tr><td class="muted-text">Kelas</td><td id="k-kelas">-</td></tr>
+              <tr><td class="muted-text">Ruang / Sesi</td><td id="k-ruang">-</td></tr>
+              <tr><td class="muted-text">Tahun Ajaran</td><td id="k-ta">-</td></tr>
+              <tr><td class="muted-text">Mata Pelajaran</td><td><b id="k-mapel">-</b></td></tr>
+              <tr><td class="muted-text">Jadwal Sesi</td><td id="k-jadwal">-</td></tr>
+              <tr><td class="muted-text">Jumlah Soal</td><td id="k-jumlah">-</td></tr>
+              <tr><td class="muted-text">Alokasi Waktu</td><td id="k-durasi">-</td></tr>
+              <tr><td class="muted-text">Mode Layar &amp; Tab</td><td id="k-batas">-</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <div id="k-resume-note" class="alert hidden" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; margin-bottom:14px;">
           Anda memiliki sesi ujian yang sedang berjalan. Jawaban sebelumnya akan dipulihkan.
@@ -143,7 +147,7 @@
           <div class="gov-emblem-sm">
             <i data-lucide="landmark" class="icon-sm"></i>
           </div>
-          <div>
+          <div style="min-width:0;">
             <div class="gov-topbar-title" id="u-mapel">MATA PELAJARAN</div>
             <div class="gov-topbar-sub" id="u-peserta-info">Nama Peserta</div>
           </div>
@@ -153,7 +157,7 @@
             <span class="pulse-dot"></span>
             <span id="u-save-status">Siap</span>
           </div>
-          <div class="gov-violation-pill" title="Pelanggaran pindah tab">
+          <div class="gov-violation-pill" title="Pelanggaran pindah tab / keluar layar penuh">
             <i data-lucide="alert-triangle" class="icon-xs"></i>
             <span>Tab: <b id="u-tab-count">0</b>/<span id="u-tab-max">3</span></span>
           </div>
@@ -170,7 +174,7 @@
         <div class="gov-soal-tag">
           <span>SOAL NO</span>
           <span id="u-no-badge" class="gov-no-box">1</span>
-          <span id="u-tipe-badge" class="badge-tipe">PG</span>
+          <span id="u-tipe-badge" class="badge-tipe">Pilihan Ganda</span>
         </div>
         <div class="gov-subbar-actions">
           <div class="gov-font-tools">
@@ -213,31 +217,45 @@
               <i data-lucide="chevron-right" class="icon-sm"></i>
             </button>
           </div>
+
+          <!-- Tombol Kirim Jawaban: HANYA MUNCUL jika semua soal telah terjawab -->
+          <div id="ujian-kirim-wrap" class="kirim-wrap hidden">
+            <div class="kirim-note">
+              <i data-lucide="check-circle" class="icon-sm" style="color:var(--success);"></i>
+              <span>Semua soal telah Anda jawab. Silakan periksa kembali atau kirim jawaban sekarang.</span>
+            </div>
+            <button id="btn-kirim-ujian" class="btn btn-success btn-lg full-btn" onclick="confirmSubmitUjian()">
+              <i data-lucide="send" class="icon-sm"></i> Kirim Jawaban
+            </button>
+          </div>
         </section>
       </div>
 
       <div id="ujian-selesai" class="card selesai-card hidden">
-        <div class="selesai-icon"><i data-lucide="award" style="width:40px;height:40px;"></i></div>
-        <h2>Ujian Telah Diselesaikan</h2>
-        <p id="selesai-info" class="muted-text"></p>
-        <div class="skor-ring">
-          <span class="skor-caption">NILAI AKHIR</span>
-          <div class="skor-final" id="selesai-skor">0</div>
+        <div class="selesai-icon"><i data-lucide="check-circle-2" style="width:42px;height:42px;"></i></div>
+        <h2>Terima Kasih, Jawaban Berhasil Dikirim</h2>
+        <p class="muted-text" style="margin-bottom:18px;">Ujian Anda telah selesai dan seluruh jawaban telah tersimpan aman di sistem. Nilai akan diumumkan oleh pengawas/guru.</p>
+        <div class="table-wrap" style="margin-bottom:20px; text-align:left;">
+          <table class="data-table">
+            <tbody>
+              <tr><td width="42%" class="muted-text">Nomor Peserta</td><td><b id="selesai-id">-</b></td></tr>
+              <tr><td class="muted-text">Nama Lengkap</td><td><b id="selesai-nama">-</b></td></tr>
+              <tr><td class="muted-text">Kelas</td><td id="selesai-kelas">-</td></tr>
+              <tr><td class="muted-text">Mata Pelajaran</td><td id="selesai-mapel">-</td></tr>
+              <tr><td class="muted-text">Status Pengiriman</td><td><span class="pill pill-ok">TERKIRIM &amp; TERCATAT</span></td></tr>
+            </tbody>
+          </table>
         </div>
         <div class="selesai-actions">
-          <button class="btn btn-primary btn-lg" onclick="downloadHasilPDF()">
-            <i data-lucide="file-down" class="icon-sm"></i> Cetak Hasil ke PDF
-          </button>
-          <button class="btn btn-outline btn-lg" onclick="location.reload()">
-            <i data-lucide="log-out" class="icon-sm"></i> Keluar
+          <button class="btn btn-primary btn-lg" onclick="location.reload()">
+            <i data-lucide="log-out" class="icon-sm"></i> Selesai &amp; Keluar
           </button>
         </div>
-        <div id="pdf-link-box" style="margin-top:16px;"></div>
       </div>
     </main>
   </div>
 
-  <!-- MODAL MENU DAFTAR SOAL TRANSPARAN -->
+  <!-- MODAL MENU DAFTAR SOAL TRANSPARAN (TANPA TOMBOL KIRIM) -->
   <div id="modal-daftar-soal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleDaftarSoal(false)">
     <div class="card daftar-soal-glass">
       <div class="daftar-soal-head">
@@ -255,9 +273,6 @@
         <span><i class="dot dot-ragu"></i> Ragu</span>
         <span><i class="dot dot-empty"></i> Kosong</span>
       </div>
-      <button class="btn btn-success btn-lg full-btn" onclick="confirmSubmitUjian()">
-        <i data-lucide="check-circle-2" class="icon-sm"></i> Selesai &amp; Kumpulkan Ujian
-      </button>
     </div>
   </div>
 
@@ -266,35 +281,63 @@
     <img id="modal-zoom-img" src="" alt="Preview" style="max-width:92vw; max-height:90vh; border-radius:12px; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
   </div>
 
-  <!-- MODAL PERINGATAN TAB -->
+  <!-- MODAL PERINGATAN TAB / KELUAR LAYAR PENUH -->
   <div id="modal-tab-warn" class="modal-backdrop hidden">
     <div class="card modal-warn-card">
       <div class="warn-icon"><i data-lucide="alert-octagon" style="width:36px;height:36px;"></i></div>
-      <h3>Peringatan Pelanggaran!</h3>
+      <h3>Peringatan Keamanan Ujian!</h3>
       <p id="warn-text"></p>
-      <button class="btn btn-danger btn-lg full-btn" onclick="document.getElementById('modal-tab-warn').classList.add('hidden')">Saya Mengerti &amp; Kembali</button>
+      <button class="btn btn-danger btn-lg full-btn" onclick="kembaliKeUjian()">Kembali ke Layar Penuh Ujian</button>
     </div>
   </div>
 
   <!-- VIEW 3: DASHBOARD PROKTOR / ADMIN -->
   <div id="view-admin" class="admin-shell hidden">
-    <aside class="admin-sidebar">
+    <!-- Mobile Topbar (Hanya tampil di layar <= 900px; menu ada di drawer kiri) -->
+    <header class="admin-mobile-bar">
+      <div class="admin-mobile-left">
+        <button id="btn-adm-menu" class="adm-burger-btn" onclick="toggleAdminDrawer(true)" aria-label="Buka Menu">
+          <i data-lucide="menu" class="icon-md"></i>
+        </button>
+        <div>
+          <div class="adm-mob-title">CBT Proktor</div>
+          <div class="adm-mob-sub" id="adm-mob-ta">Panel Pengawas</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="location.reload()">
+        <i data-lucide="log-out" class="icon-xs"></i> Keluar
+      </button>
+    </header>
+
+    <!-- Backdrop Drawer Mobile -->
+    <div id="admin-drawer-backdrop" class="admin-drawer-backdrop hidden" onclick="toggleAdminDrawer(false)"></div>
+
+    <aside id="admin-sidebar" class="admin-sidebar">
       <div class="admin-logo">
         <i data-lucide="landmark" class="icon-md"></i>
-        <div>
+        <div style="flex:1; min-width:0;">
           <div class="logo-title">CBT Proktor</div>
-          <div class="logo-sub">Panel Pengawas</div>
+          <div class="logo-sub" id="adm-sidebar-ta">Panel Pengawas</div>
         </div>
+        <button class="adm-close-drawer" onclick="toggleAdminDrawer(false)" aria-label="Tutup Menu">
+          <i data-lucide="x" class="icon-sm"></i>
+        </button>
       </div>
       <nav class="admin-nav">
         <button class="adm-nav-btn active" onclick="switchAdminTab('overview', this)">
           <i data-lucide="layout-dashboard" class="icon-sm"></i> Overview &amp; Token
         </button>
+        <button class="adm-nav-btn" onclick="switchAdminTab('jadwal', this)">
+          <i data-lucide="calendar-clock" class="icon-sm"></i> Mapel, Sesi &amp; Jadwal
+        </button>
+        <button class="adm-nav-btn" onclick="switchAdminTab('siswa', this)">
+          <i data-lucide="users" class="icon-sm"></i> Data Siswa
+        </button>
         <button class="adm-nav-btn" onclick="switchAdminTab('soal', this)">
           <i data-lucide="file-spreadsheet" class="icon-sm"></i> Bank Soal &amp; Media
         </button>
-        <button class="adm-nav-btn" onclick="switchAdminTab('kartu', this)">
-          <i data-lucide="id-card" class="icon-sm"></i> Kartu Ujian PDF
+        <button class="adm-nav-btn" onclick="switchAdminTab('dokumen', this)">
+          <i data-lucide="file-check-2" class="icon-sm"></i> Kartu &amp; Berita Acara
         </button>
         <button class="adm-nav-btn" onclick="switchAdminTab('laporan', this)">
           <i data-lucide="bar-chart-3" class="icon-sm"></i> Rekap Nilai &amp; Log
@@ -308,23 +351,38 @@
     </aside>
 
     <main class="admin-main">
+      <!-- TAB 1: OVERVIEW & TOKEN -->
       <section id="adm-tab-overview" class="adm-tab">
         <div class="page-head">
-          <h2>Overview &amp; Kontrol Ujian</h2>
-          <p>Kelola token aktivasi ujian dan pantau ringkasan pelaksanaan.</p>
+          <div class="page-head-row">
+            <div>
+              <h2>Overview &amp; Kontrol Ujian</h2>
+              <p>Kelola token aktivasi ujian dan pantau ringkasan pelaksanaan.</p>
+            </div>
+            <span class="ta-badge" id="adm-ta-badge">Tahun Ajaran: -</span>
+          </div>
         </div>
 
         <div class="kpi-grid">
           <div class="card kpi-card">
-            <span class="kpi-label">Total Peserta Mengerjakan</span>
+            <div class="kpi-head">
+              <span class="kpi-label">Total Peserta Mengerjakan</span>
+              <span class="kpi-icon bg-blue-soft"><i data-lucide="users" class="icon-sm"></i></span>
+            </div>
             <div class="kpi-val" id="kpi-total">0</div>
           </div>
           <div class="card kpi-card">
-            <span class="kpi-label">Rata-rata Nilai</span>
+            <div class="kpi-head">
+              <span class="kpi-label">Rata-rata Nilai</span>
+              <span class="kpi-icon bg-green-soft"><i data-lucide="award" class="icon-sm"></i></span>
+            </div>
             <div class="kpi-val" id="kpi-avg">0</div>
           </div>
           <div class="card kpi-card">
-            <span class="kpi-label">Total Pelanggaran Tab</span>
+            <div class="kpi-head">
+              <span class="kpi-label">Total Pelanggaran Tab</span>
+              <span class="kpi-icon bg-red-soft"><i data-lucide="shield-alert" class="icon-sm"></i></span>
+            </div>
             <div class="kpi-val text-danger" id="kpi-tab">0</div>
           </div>
         </div>
@@ -348,7 +406,7 @@
 
           <div class="card">
             <h3>Status Akses Ujian</h3>
-            <p class="muted-text">Tentukan apakah peserta dapat login dan mengakses soal.</p>
+            <p class="muted-text">Tentukan apakah peserta dapat login dan mengakses soal ujian.</p>
             <select id="adm-status" onchange="admToggleStatus()" style="margin-top:12px;">
               <option value="TRUE">AKTIF — Peserta Dapat Masuk</option>
               <option value="FALSE">NONAKTIF — Akses Ditutup</option>
@@ -357,6 +415,145 @@
         </div>
       </section>
 
+      <!-- TAB 2: MATA PELAJARAN, SESI & JADWAL UJIAN -->
+      <section id="adm-tab-jadwal" class="adm-tab hidden">
+        <div class="page-head">
+          <h2>Mata Pelajaran, Sesi &amp; Jadwal Ujian</h2>
+          <p>Atur daftar mata pelajaran serta jadwal dan sesi pelaksanaan ujian.</p>
+        </div>
+
+        <div class="two-col-grid" style="margin-bottom:20px;">
+          <div class="card">
+            <h3>Tambah Mata Pelajaran</h3>
+            <label for="m-nama">Nama Mata Pelajaran</label>
+            <input type="text" id="m-nama" placeholder="Contoh: Matematika Wajib">
+            <label for="m-kkm">KKM (Nilai Ketuntasan)</label>
+            <input type="number" id="m-kkm" value="75" min="0" max="100">
+            <button class="btn btn-primary full-btn" onclick="admSaveMapel()">
+              <i data-lucide="plus-circle" class="icon-sm"></i> Simpan Mata Pelajaran
+            </button>
+          </div>
+
+          <div class="card">
+            <h3>Daftar Mata Pelajaran</h3>
+            <div class="table-wrap" style="margin-top:10px;">
+              <table class="data-table">
+                <thead><tr><th>Mata Pelajaran</th><th>KKM</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody id="adm-mapel-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <h3>Buat Jadwal &amp; Sesi Ujian</h3>
+          <div class="form-grid-3">
+            <div>
+              <label for="j-id-ujian">Kode / ID Ujian</label>
+              <input type="text" id="j-id-ujian" value="UAS-2026" placeholder="UAS-2026">
+            </div>
+            <div>
+              <label for="j-mapel">Mata Pelajaran</label>
+              <select id="j-mapel"></select>
+            </div>
+            <div>
+              <label for="j-sesi">Sesi Ujian</label>
+              <select id="j-sesi">
+                <option value="Sesi 1">Sesi 1</option>
+                <option value="Sesi 2">Sesi 2</option>
+                <option value="Sesi 3">Sesi 3</option>
+                <option value="SEMUA">Semua Sesi</option>
+              </select>
+            </div>
+            <div>
+              <label for="j-tanggal">Tanggal Ujian</label>
+              <input type="date" id="j-tanggal">
+            </div>
+            <div>
+              <label for="j-mulai">Jam Mulai</label>
+              <input type="time" id="j-mulai" value="07:30">
+            </div>
+            <div>
+              <label for="j-selesai">Jam Selesai</label>
+              <input type="time" id="j-selesai" value="09:00">
+            </div>
+            <div>
+              <label for="j-durasi">Durasi (Menit)</label>
+              <input type="number" id="j-durasi" value="90" min="5">
+            </div>
+          </div>
+          <button class="btn btn-success" style="margin-top:14px;" onclick="admSaveJadwal()">
+            <i data-lucide="calendar-plus" class="icon-sm"></i> Tambah Jadwal Ujian
+          </button>
+        </div>
+
+        <div class="card">
+          <h3>Daftar Jadwal &amp; Sesi Aktif</h3>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="data-table">
+              <thead><tr><th>ID Ujian</th><th>Mapel</th><th>Sesi</th><th>Tanggal</th><th>Waktu</th><th>Durasi</th><th>Aksi</th></tr></thead>
+              <tbody id="adm-jadwal-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DATA SISWA -->
+      <section id="adm-tab-siswa" class="adm-tab hidden">
+        <div class="page-head">
+          <h2>Data Siswa / Peserta Ujian</h2>
+          <p>Tambahkan atau kelola nomor peserta, kelas, ruang, dan sesi ujian siswa.</p>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <h3>Tambah Peserta Baru</h3>
+          <div class="form-grid-3">
+            <div>
+              <label for="s-id">Nomor Peserta / ID</label>
+              <input type="text" id="s-id" placeholder="Contoh: P004">
+            </div>
+            <div>
+              <label for="s-nisn">NISN</label>
+              <input type="text" id="s-nisn" placeholder="10 digit NISN">
+            </div>
+            <div>
+              <label for="s-nama">Nama Lengkap</label>
+              <input type="text" id="s-nama" placeholder="Nama lengkap siswa">
+            </div>
+            <div>
+              <label for="s-kelas">Kelas</label>
+              <input type="text" id="s-kelas" placeholder="Contoh: XII-IPA-1">
+            </div>
+            <div>
+              <label for="s-ruang">Ruang</label>
+              <input type="text" id="s-ruang" value="Ruang 1">
+            </div>
+            <div>
+              <label for="s-sesi">Sesi</label>
+              <select id="s-sesi">
+                <option value="Sesi 1">Sesi 1</option>
+                <option value="Sesi 2">Sesi 2</option>
+                <option value="Sesi 3">Sesi 3</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:14px;" onclick="admSaveSiswa()">
+            <i data-lucide="user-plus" class="icon-sm"></i> Simpan Data Siswa
+          </button>
+        </div>
+
+        <div class="card">
+          <h3>Daftar Peserta Terdaftar</h3>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="data-table">
+              <thead><tr><th>Nomor Peserta</th><th>NISN</th><th>Nama Lengkap</th><th>Kelas</th><th>Ruang</th><th>Sesi</th><th>Aksi</th></tr></thead>
+              <tbody id="adm-siswa-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: BANK SOAL & MEDIA -->
       <section id="adm-tab-soal" class="adm-tab hidden">
         <div class="page-head">
           <h2>Bank Soal &amp; Gambar</h2>
@@ -366,11 +563,11 @@
         <div class="two-col-grid">
           <div class="card">
             <h3>1. Import Soal dari Excel (.xlsx)</h3>
-            <p class="muted-text">Unduh template resmi agar format 5 tipe soal (`PG`, `PGK`, `BS`, `JODOH`, `ISIAN`) sesuai.</p>
+            <p class="muted-text">Unduh template resmi agar format 5 tipe soal (Pilihan Ganda, Pilihan Ganda Kompleks, Benar-Salah, Menjodohkan, Isian Singkat) sesuai.</p>
             <button class="btn btn-outline full-btn" style="margin-bottom:14px;" onclick="admDownloadTemplateExcel()">
               <i data-lucide="download" class="icon-sm"></i> Download Template Excel (.xlsx)
             </button>
-            <label>Pilih File Excel Soal</label>
+            <label for="adm-excel-file">Pilih File Excel Soal</label>
             <input type="file" id="adm-excel-file" accept=".xlsx, .xls">
             <button class="btn btn-success full-btn" onclick="admImportExcel()">
               <i data-lucide="upload" class="icon-sm"></i> Upload &amp; Import Soal
@@ -380,29 +577,74 @@
 
           <div class="card">
             <h3>2. Upload Gambar Soal ke Drive</h3>
-            <p class="muted-text">Unggah gambar untuk mendapatkan `Gambar_ID` yang ditempel ke kolom Excel.</p>
-            <label>Pilih File Gambar (PNG / JPG)</label>
+            <p class="muted-text">Unggah gambar untuk mendapatkan ID gambar yang ditempel ke kolom Gambar_ID pada Excel.</p>
+            <label for="adm-img-file">Pilih File Gambar (PNG / JPG)</label>
             <input type="file" id="adm-img-file" accept="image/*" onchange="admUploadGambar()">
             <div id="adm-img-result" class="status-note"></div>
           </div>
         </div>
       </section>
 
-      <section id="adm-tab-kartu" class="adm-tab hidden">
+      <!-- TAB 5: KARTU UJIAN & BERITA ACARA PDF -->
+      <section id="adm-tab-dokumen" class="adm-tab hidden">
         <div class="page-head">
-          <h2>Pembuat Kartu Ujian Otomatis</h2>
-          <p>Cetak kartu peserta lengkap dengan kredensial login dan QR Code dalam format PDF.</p>
+          <h2>Kartu Ujian &amp; Berita Acara PDF</h2>
+          <p>Cetak kartu peserta ber-QR Code dan Berita Acara pelaksanaan ujian resmi.</p>
         </div>
-        <div class="card" style="max-width:520px;">
-          <label>Filter Berdasarkan Kelas</label>
-          <select id="adm-kartu-kelas"></select>
-          <button class="btn btn-primary btn-lg full-btn" onclick="admGenerateKartu()">
-            <i data-lucide="printer" class="icon-sm"></i> Generate Kartu Ujian (PDF)
-          </button>
-          <div id="adm-kartu-result" class="status-note"></div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <h3>1. Cetak Kartu Ujian Otomatis</h3>
+            <p class="muted-text">Hasilkan kartu login berisi Nomor Peserta dan QR Code per kelas.</p>
+            <label for="adm-kartu-kelas">Filter Berdasarkan Kelas</label>
+            <select id="adm-kartu-kelas"></select>
+            <button class="btn btn-primary btn-lg full-btn" onclick="admGenerateKartu()">
+              <i data-lucide="printer" class="icon-sm"></i> Generate Kartu Ujian (PDF)
+            </button>
+            <div id="adm-kartu-result" class="status-note"></div>
+          </div>
+
+          <div class="card">
+            <h3>2. Berita Acara Pelaksanaan Ujian</h3>
+            <p class="muted-text">Jumlah peserta terdaftar, hadir, dan tidak hadir dihitung otomatis dari sesi.</p>
+            <label for="ba-mapel">Mata Pelajaran</label>
+            <select id="ba-mapel"></select>
+            <div class="form-grid-2">
+              <div>
+                <label for="ba-tanggal">Tanggal Pelaksanaan</label>
+                <input type="date" id="ba-tanggal">
+              </div>
+              <div>
+                <label for="ba-sesi">Sesi</label>
+                <select id="ba-sesi">
+                  <option value="Sesi 1">Sesi 1</option>
+                  <option value="Sesi 2">Sesi 2</option>
+                  <option value="Sesi 3">Sesi 3</option>
+                  <option value="SEMUA">Semua Sesi</option>
+                </select>
+              </div>
+              <div>
+                <label for="ba-ruang">Ruang</label>
+                <input type="text" id="ba-ruang" value="Ruang 1">
+              </div>
+              <div>
+                <label for="ba-proktor">Nama Proktor</label>
+                <input type="text" id="ba-proktor" placeholder="Nama lengkap proktor">
+              </div>
+            </div>
+            <label for="ba-pengawas">Nama Pengawas Ruang</label>
+            <input type="text" id="ba-pengawas" placeholder="Nama lengkap pengawas">
+            <label for="ba-catatan">Catatan Kejadian Khusus</label>
+            <textarea id="ba-catatan" rows="2">Pelaksanaan ujian berjalan dengan tertib dan lancar.</textarea>
+            <button class="btn btn-success btn-lg full-btn" onclick="admGenerateBeritaAcara()">
+              <i data-lucide="file-text" class="icon-sm"></i> Cetak Berita Acara (PDF)
+            </button>
+            <div id="adm-ba-result" class="status-note"></div>
+          </div>
         </div>
       </section>
 
+      <!-- TAB 6: REKAP NILAI & LOG -->
       <section id="adm-tab-laporan" class="adm-tab hidden">
         <div class="page-head">
           <h2>Rekap Nilai &amp; Riwayat Aktivitas</h2>
@@ -412,7 +654,7 @@
         <div class="card" style="margin-bottom:20px;">
           <div class="card-title-row" style="margin-bottom:14px;">
             <h3>Rekap Nilai Per Kelas</h3>
-            <div style="display:flex; gap:8px; align-items:center;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <select id="adm-rekap-kelas" onchange="admLoadRekap()" style="width:auto; margin:0;"></select>
               <button class="btn btn-outline btn-sm" onclick="admExportRekapExcel()">
                 <i data-lucide="file-spreadsheet" class="icon-xs"></i> Export Excel

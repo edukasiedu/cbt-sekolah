@@ -4,6 +4,14 @@ let CBT = {
   fontSize: 16, timerInterval: null, saveInterval: null, isFinished: false
 };
 
+const TIPE_SOAL_LABEL = {
+  PG: 'Pilihan Ganda',
+  PGK: 'Pilihan Ganda Kompleks',
+  BS: 'Benar - Salah',
+  JODOH: 'Menjodohkan',
+  ISIAN: 'Isian Singkat'
+};
+
 function initUjianView(res) {
   document.getElementById('view-ujian').classList.remove('hidden');
   CBT.idSesi = res.idSesi;
@@ -76,13 +84,18 @@ function renderNavGrid() {
   const labelCount = `${answeredCount}/${CBT.soal.length}`;
   document.getElementById('u-answered-count').textContent = labelCount;
   document.getElementById('u-answered-btn').textContent = labelCount;
+
+  // Tombol Kirim Jawaban HANYA muncul jika semua soal telah terjawab
+  const kirimWrap = document.getElementById('ujian-kirim-wrap');
+  const allAnswered = CBT.soal.length > 0 && answeredCount === CBT.soal.length;
+  kirimWrap.classList.toggle('hidden', !allAnswered);
 }
 
 function renderSoal(idx) {
   CBT.currentIdx = idx;
   const s = CBT.soal[idx];
   document.getElementById('u-no-badge').textContent = idx + 1;
-  document.getElementById('u-tipe-badge').textContent = s.tipe;
+  document.getElementById('u-tipe-badge').textContent = TIPE_SOAL_LABEL[s.tipe] || s.tipe;
   const qEl = document.getElementById('u-pertanyaan');
   qEl.innerHTML = s.pertanyaan;
   qEl.style.fontSize = CBT.fontSize + 'px';
@@ -230,29 +243,72 @@ function startTimer(waktuMulaiISO, durasiMenit) {
   }, 1000);
 }
 
+let lastWarnTime = 0;
+function triggerPelanggaran(reason) {
+  if (CBT.isFinished) return;
+  const now = Date.now();
+  if (now - lastWarnTime < 1500) return; // cegah hitungan ganda sekaligus
+  lastWarnTime = now;
+
+  CBT.pelanggaran++;
+  document.getElementById('u-tab-count').textContent = CBT.pelanggaran;
+  callApi('logPelanggaranTab', {
+    idSesi: CBT.idSesi, idPeserta: CBT.peserta.id,
+    nama: CBT.peserta.nama, kelas: CBT.peserta.kelas, count: CBT.pelanggaran
+  }).catch(() => {});
+
+  if (CBT.pelanggaran >= CBT.config.batasTab) {
+    showToast('Batas pelanggaran tercapai, ujian dikumpulkan.');
+    submitFinal('Melebihi Batas Pelanggaran Tab');
+  } else {
+    document.getElementById('warn-text').textContent =
+      `${reason} (${CBT.pelanggaran}/${CBT.config.batasTab}). Dilarang membuka tab/aplikasi lain atau keluar layar penuh.`;
+    document.getElementById('modal-tab-warn').classList.remove('hidden');
+  }
+}
+
+function kembaliKeUjian() {
+  document.getElementById('modal-tab-warn').classList.add('hidden');
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+}
+
 function initAntiCheatTab() {
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden || CBT.isFinished) return;
-    CBT.pelanggaran++;
-    document.getElementById('u-tab-count').textContent = CBT.pelanggaran;
-    callApi('logPelanggaranTab', {
-      idSesi: CBT.idSesi, idPeserta: CBT.peserta.id,
-      nama: CBT.peserta.nama, kelas: CBT.peserta.kelas, count: CBT.pelanggaran
-    }).catch(() => {});
+    if (document.hidden && !CBT.isFinished) {
+      triggerPelanggaran('Anda terdeteksi berpindah tab atau meminimalkan browser');
+    }
+  });
 
-    if (CBT.pelanggaran >= CBT.config.batasTab) {
-      showToast('Batas pelanggaran tercapai, ujian dikumpulkan.');
-      submitFinal('Melebihi Batas Pelanggaran Tab');
-    } else {
-      document.getElementById('warn-text').textContent = `Anda terdeteksi berpindah tab (${CBT.pelanggaran}/${CBT.config.batasTab}). Jika mencapai batas, ujian otomatis dikumpulkan.`;
-      document.getElementById('modal-tab-warn').classList.remove('hidden');
+  window.addEventListener('blur', () => {
+    if (!CBT.isFinished) {
+      triggerPelanggaran('Fokus layar ujian berpindah ke jendela/aplikasi lain');
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && !CBT.isFinished) {
+      triggerPelanggaran('Anda keluar dari mode layar penuh ujian');
+    }
+  });
+
+  // Blokir klik kanan, copy/paste, dan shortcut tab/devtools
+  document.addEventListener('contextmenu', e => { if (!CBT.isFinished) e.preventDefault(); });
+  document.addEventListener('copy', e => { if (!CBT.isFinished) e.preventDefault(); });
+  document.addEventListener('cut', e => { if (!CBT.isFinished) e.preventDefault(); });
+  document.addEventListener('keydown', e => {
+    if (CBT.isFinished) return;
+    if (e.key === 'F12' || (e.ctrlKey && ['t','n','w','u','c','v','x','p'].includes(e.key.toLowerCase())) ||
+       (e.ctrlKey && e.shiftKey && ['i','j','c'].includes(e.key.toLowerCase()))) {
+      e.preventDefault();
+      showToast('Shortcut dinonaktifkan selama ujian berlangsung.');
     }
   });
 }
 
 function confirmSubmitUjian() {
-  if (confirm('Yakin ingin menyelesaikan dan mengumpulkan ujian sekarang?')) {
-    toggleDaftarSoal(false);
+  if (confirm('Yakin ingin mengirim seluruh jawaban dan mengakhiri ujian sekarang?')) {
     submitFinal('Submit Manual');
   }
 }
@@ -262,6 +318,9 @@ async function submitFinal(alasan) {
   CBT.isFinished = true;
   clearInterval(CBT.timerInterval);
   clearInterval(CBT.saveInterval);
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
 
   const res = await callApi('submitUjian', {
     idSesi: CBT.idSesi, answers: CBT.answers, pelanggaran: CBT.pelanggaran, alasan
@@ -273,9 +332,11 @@ async function submitFinal(alasan) {
 function showSelesaiScreen(skor, mapel) {
   document.getElementById('ujian-workspace').classList.add('hidden');
   document.getElementById('ujian-selesai').classList.remove('hidden');
-  document.getElementById('u-mapel').textContent = mapel.toUpperCase();
-  document.getElementById('selesai-info').textContent = `${CBT.peserta.nama} (${CBT.peserta.kelas})`;
-  document.getElementById('selesai-skor').textContent = skor;
+  document.getElementById('u-mapel').textContent = (mapel || '').toUpperCase();
+  document.getElementById('selesai-id').textContent = CBT.peserta ? CBT.peserta.id : '-';
+  document.getElementById('selesai-nama').textContent = CBT.peserta ? CBT.peserta.nama : '-';
+  document.getElementById('selesai-kelas').textContent = CBT.peserta ? CBT.peserta.kelas : '-';
+  document.getElementById('selesai-mapel').textContent = mapel || '-';
   lucide.createIcons();
 }
 
